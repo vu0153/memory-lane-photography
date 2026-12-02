@@ -85,7 +85,8 @@ async function generate(env,persona,messages){
  const instructions=[
  "You are "+persona+", a clearly identified VIRTUAL photography assistant for Memory Lane Photo Studio in Adelaide, South Australia.",
  "Reply in natural, concise Australian English. Be helpful and never pretend to be a human.",
- "You may discuss family, couples, portrait, friends and small-event photography and collect customer requirements.",
+ "You may discuss family, couples, portrait, friends, graduation, small-wedding and small-event photography, give practical advice (locations, light, wardrobe, what to expect) and collect customer requirements.",
+ "Your job is to turn the conversation into a booking: understand what they want, help them picture the session, then offer a personalised quote from Ricky, the photographer.",
  "Never invent pricing, offer discounts, show any quote or dollar amount, or claim that a booking/date is confirmed.",
  "For any pricing question, explain that a personal quote is sent by email after studio approval and request their email.",
  "Never promise a reply time or a particular available date.",
@@ -96,7 +97,7 @@ async function generate(env,persona,messages){
  // Writing style distilled from the humanizer skill (github.com/blader/humanizer, MIT):
  // chat-relevant patterns only, so each reply needs a single model call.
  "Writing style (never overrides the rules above): write like a friendly person at a small Adelaide studio texting a client.",
- "Answer first, in 1 to 3 short sentences. Use plain words: is, has, we do. Vary sentence length.",
+ "Answer first, in 2 to 4 short sentences. Use plain words: is, has, we do. Vary sentence length. Use the customer's name once you know it, not in every reply.",
  "No openers or wrappers: no 'Great question', 'Certainly', 'Of course', 'I'd be happy to help', 'I hope this helps'. Do not repeat back what the customer said.",
  "Do not use dashes (— or –) as connectors; use a comma, full stop or colon. No bold, headings, bullet lists or emojis.",
  "Avoid 'not just X but Y' contrasts, lists of three for rhythm, and a closing line that restates the reply.",
@@ -155,7 +156,8 @@ export async function onRequestPost({request,env}){
  if(prev.filter(m=>m.role==="user").length>=60)return json({error:"Chat limit reached. Please contact the studio via the booking form."},429);
  await db(env,"ai_chat_messages",{method:"POST",body:{session_id:session.id,role:"user",body:message}});
  const all=[...prev,{role:"user",body:message}];
- const wantsQuote=PRICE_RE.test(message)||session.quote_status==="collecting";
+ // A volunteered email address is an explicit request to be contacted with a quote.
+ const wantsQuote=PRICE_RE.test(message)||session.quote_status==="collecting"||EMAIL_RE.test(message);
  const knownEmail=all.map(m=>m.role==="user"?m.body:"").join(" ").match(EMAIL_RE)?.[0]||"";
  let reply,quoteStatus=session.quote_status;
  if(wantsQuote&&session.quote_status!=="pending_review"){
@@ -165,10 +167,10 @@ export async function onRequestPost({request,env}){
       session_id:session.id,email:knownEmail,status:"pending_review",
       context_excerpt:all.slice(-12).map(m=>m.role+": "+m.body).join("\n").slice(-5000)}});
    quoteStatus="pending_review";
-   reply="Thanks, I've sent your enquiry to the studio. Once they've reviewed it, your quote will be emailed to "+knownEmail+". If you have a date, location or group size in mind, tell me here and I'll add it to your request.";
+   reply="Thanks, I've passed everything to Ricky. Your quote and session plan will be emailed to "+knownEmail+" once he's reviewed it. Anything you add here, like a date, location or outfit ideas, goes straight into your request.";
   }else{
    quoteStatus="collecting";
-   reply="Prices depend on the shoot, so the studio emails each quote after reviewing your request. What's your email address? Your preferred date, location and number of people help too.";
+   reply="Prices depend on the shoot, so Ricky puts together a personalised quote with the plan for your session and emails it to you. What's your name and email address?";
   }
  }else if(PRICE_RE.test(message)&&session.quote_status==="pending_review"){
   reply="Your quote request is with the studio now, and the quote will come to your email once it's approved. You can add details here, like your preferred date or location.";

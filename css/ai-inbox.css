@@ -14,4 +14,6 @@
 .ai-inbox-action-message{margin:10px 0 0;padding:10px 12px;border-radius:8px;background:#fff4e5;color:#7a4a00;border:1px solid #f0c98a;font-size:13px}
 .ai-inbox-action-message.ok{background:#eaf2ed;color:#253b34;border-color:#b9d3c4}
 .ai-inbox-actions .secondary{background:#fff;color:#253b34;border:1px solid #c5d1cb}
+.ai-quote-package{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 12px}
+#aiQuoteCompose{margin-top:12px}
 @media(max-width:800px){.ai-inbox-shell{grid-template-columns:1fr}}

@@ -1449,9 +1449,19 @@
                 <p id="aiQuoteCustomer" class="ai-inbox-info"></p>
                 <label>Conversation context</label>
                 <p id="aiQuoteContext" class="ai-inbox-info"></p>
-                <label for="aiQuotePrice">Approved price (AUD)</label>
-                <input id="aiQuotePrice" type="number" min="0" max="100000" step=".01" inputmode="decimal"
-                  placeholder="Enter your personalised quote">
+                <div class="ai-quote-package">
+                  <div><label for="aiQuoteService">Package name</label>
+                    <input id="aiQuoteService" type="text" maxlength="80" placeholder="e.g. Couple Session"></div>
+                  <div><label for="aiQuotePrice">Price (AUD)</label>
+                    <input id="aiQuotePrice" type="number" min="0" max="100000" step=".01" inputmode="decimal" placeholder="200"></div>
+                  <div><label for="aiQuoteDuration">Session length</label>
+                    <input id="aiQuoteDuration" type="text" maxlength="40" value="1 hour"></div>
+                  <div><label for="aiQuoteImages">Edited photos (minimum)</label>
+                    <input id="aiQuoteImages" type="number" min="1" max="1000" step="1" inputmode="numeric" value="25"></div>
+                </div>
+                <label for="aiQuoteExtras">Extra notes for the AI (optional)</label>
+                <input id="aiQuoteExtras" type="text" maxlength="600" placeholder="e.g. No travel fee for Glenelg; 2 short video clips as a gift">
+                <button id="aiQuoteCompose" class="admin-button" type="button">Draft quote email with AI</button>
                 <label for="aiQuoteSubject">Email subject</label>
                 <input id="aiQuoteSubject" maxlength="150" type="text" required>
                 <label for="aiQuoteBody">Email content</label>

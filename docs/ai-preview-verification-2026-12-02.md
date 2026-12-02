@@ -110,3 +110,14 @@ AI Inbox opens a prefilled Gmail compose window built from the stored approved c
 Each transition is a single filtered PATCH, so double clicks or two tabs get 409 instead of a second change.
 The browser also blocks approval while the email still has `[placeholders]` or doesn't mention the saved price.
 Tests: `tests/ai-quote-approval.test.mjs`.
+
+## Consultative chat and AI-drafted quotes (2026-12-02)
+
+- Published policy versions on staging (owner account): `services` v1 (studio services, locations, light,
+  wardrobe, permits) and `customer_service` v2 (consult like a studio coordinator, steer toward a quote).
+  Fixed rules in code still forbid prices, photo counts, availability and confirmations in chat.
+- Chat: a volunteered email address now opens a quote request.
+- AI Inbox: owner enters package name, price, session length and minimum edited photos, then
+  "Draft quote email with AI" writes the email from the full chat (requests, style, advice given, missing
+  details, reply-to-confirm call to action). Server rejects drafts whose dollar amounts differ from the
+  owner's price. Session details are stored in `ai_quote_requests.package` for the booking confirmation.
