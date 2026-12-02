@@ -64,3 +64,10 @@ share screenshots with tokens/emails cropped.
 | 9 | Browser DevTools Console: note any red errors | | |
 
 Definition of Done item 10 (PR stays Draft until owner approval) remains in force.
+
+## QA result (Long, 2026-12-02)
+
+Items 1–9: **pass** (reported by owner). No console errors.
+Database confirmation after item 5: exactly 1 `ai_manager_tasks` row (`customer_service`, `proposed`),
+2 `ai_manager_messages` rows (owner + manager), no quotes or chat sessions. No side effects.
+Mark account check: deferred (optional).
