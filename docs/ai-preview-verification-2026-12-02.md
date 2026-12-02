@@ -24,21 +24,29 @@ Staging only. Production Supabase (`dwqnbzugacobmmjbcswr`) was not touched.
    `ai_policy_versions.published_by`, `ai_quote_requests.approved_by`).
    Source: `docs/sql/ai-staging-fk-indexes.sql`. Advisor "unindexed foreign keys" is now clear;
    the new indexes show as "unused" only because the tables are empty.
-2. **Removed Mark's admin login email from the public repo** (spec table and profile seed SQL now use
-   placeholders). Note: it still exists in git history. Long's email is already the public
-   contact address on the website, so it was left there.
+2. **Removed Mark's admin login email from the public repo docs** (spec table and profile seed SQL now use
+   placeholders). Docs only: Mark's Supabase Auth account, allowlist entry and profile are unchanged.
+   The email still exists in git history.
 
 ## Still open (needs owner action)
 
 - **Leaked password protection** (Advisor warning). This is a Supabase Auth dashboard setting
   (Authentication → Sign In / Providers → Email). It is a Pro-plan feature; on the free plan the
   warning stays and should be accepted with a documented rationale plus strong owner passwords and MFA.
-- **Cloudflare deployment SHA and Preview variables.** The connected Cloudflare connector only covers
-  Workers bindings, not Pages deployments or Pages environment variables. Owner must confirm in
-  Cloudflare Dashboard → Workers & Pages → memory-lane-photography → Deployments / Settings → Variables.
+- ~~Cloudflare deployment SHA and Preview variables~~ — confirmed by owner, see below.
 - **Manual browser QA** below.
 
-## Owner browser QA (Long and Mark)
+## Cloudflare Preview (confirmed by owner, 2026-12-02)
+
+- Newest Preview deployment: `6f6301e`.
+- Preview variables present (values not recorded): `AI_MANAGER_ENABLED=true`, `OPENAI_API_KEY` (secret),
+  `SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_SECRET_KEY` (secret), `SUPABASE_URL` = staging `livorstsjtixdgksuzou`.
+- Not set: `AI_MANAGER_MODEL`, `AI_CHAT_MODEL` (code falls back to its default), `AI_CHAT_ENABLED`
+  (absent = public chat off), `TURNSTILE_SECRET_KEY`, `AI_CHAT_TURNSTILE_SITE_KEY` (needed before chat goes live).
+
+## Owner browser QA
+
+Long runs the full QA. Mark's account only needs a quick sign-in check (item 1 + 7) when he has two minutes.
 
 Open `https://feature-ai-live-chat.memory-lane-photography.pages.dev/admin`. Never share passwords;
 share screenshots with tokens/emails cropped.
