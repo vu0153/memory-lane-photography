@@ -31,7 +31,7 @@ launcher.addEventListener("click",()=>{launcher.hidden=true;panel.hidden=false;l
 function hide(){panel.hidden=true;launcher.hidden=false;launcher.setAttribute("aria-expanded","false");launcher.focus();}
 close.addEventListener("click",hide);document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!panel.hidden)hide()});
 async function initialize(){
- bubble("assistant","Welcome to Memory Lane Photo Studio. I'm a virtual photography assistant.");
+ bubble("assistant","Hi, I'm the virtual assistant for Memory Lane Photo Studio. Ask me about family, couple or portrait shoots.");
  try{
  const r=await fetch(API,{headers:{"Accept":"application/json"},cache:"no-store"});
  const config=await r.json();

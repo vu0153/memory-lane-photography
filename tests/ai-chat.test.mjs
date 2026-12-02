@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {onRequestGet as chatGet,onRequestPost as chatPost} from "../functions/api/ai/chat.js";
+import {onRequestGet as chatGet,onRequestPost as chatPost,tidy} from "../functions/api/ai/chat.js";
 import {onRequestGet as adminGet,onRequestPatch as adminPatch} from "../functions/api/ai/admin/quotes.js";
 
 const base = "https://feature-ai-live-chat.memory-lane-photography.pages.dev/api/ai/chat";
@@ -115,4 +115,10 @@ test("details added after a quote request refresh the open request's review cont
    assert.match(patch.target,/status=in\.\(pending_review,reviewing\)/);
    assert.match(JSON.parse(patch.body).context_excerpt,/Saturday 10am/);
  } finally {globalThis.fetch=original;}
+});
+
+test("tidy removes dash connectors and bold markup from model replies",()=>{
+ assert.equal(tidy("We shoot families — and couples – across Adelaide."),"We shoot families, and couples, across Adelaide.");
+ assert.equal(tidy("Our **mini session** is short -- about 30 minutes."),"Our mini session is short, about 30 minutes.");
+ assert.equal(tidy("Family-friendly, well-lit studio."),"Family-friendly, well-lit studio.");
 });
