@@ -1,0 +1,28 @@
+{
+  "reference": "ML-2026-9999",
+  "client_name": "Jess Sample",
+  "first_name": "Jess",
+  "client_email": "test.client@example.com",
+  "session": "Couple Session | Jess & Sam (2 people)",
+  "date": "Saturday, 20 December 2026",
+  "coverage": "6:30 PM to 7:30 PM (up to one hour)",
+  "location": "Glenelg Beach, South Australia",
+  "meeting_point": "Glenelg Rotunda, Moseley Square",
+  "focus": "Relaxed, candid beach portraits in soft evening light",
+  "investment": "A$200",
+  "intro": "Thank you for confirming your couple session with Memory Lane Photo Studio. We are pleased to confirm your evening beach session at Glenelg and have summarised the arrangements below.",
+  "included": [
+    "Up to one hour of couple photography at Glenelg Beach.",
+    "Walking shots, natural interaction, posed portraits and wider beach images.",
+    "Gentle posing guidance throughout the session.",
+    "A minimum of 25 professionally selected and edited high-resolution JPEG images, delivered via a private digital gallery."
+  ],
+  "plan": [
+    ["6:30 - 6:40 PM", "Meet at the Rotunda, warm up and relaxed portraits."],
+    ["6:40 - 7:00 PM", "Walking and candid shots along the shoreline."],
+    ["7:00 - 7:20 PM", "Close portraits in the golden light."],
+    ["7:20 - 7:30 PM", "Wide beach images and any final requests."]
+  ],
+  "style_note": "Style: soft coastal neutrals and natural skin tones, with comfortable poses. The plan is flexible.",
+  "closing": "Thank you again, Jess. We are looking forward to photographing you both at Glenelg."
+}

@@ -14,3 +14,6 @@
 node_modules/
 .coverage/
 coverage/
+# Generated booking confirmations contain client data
+tools/booking-confirmation/*.pdf
+tools/booking-confirmation/booking*.json

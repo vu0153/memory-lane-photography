@@ -12,12 +12,13 @@ const save=$("aiQuoteDraftSave"),approve=$("aiQuoteApprove"),openGmail=$("aiQuot
 const service=$("aiQuoteService"),duration=$("aiQuoteDuration"),images=$("aiQuoteImages"),extras=$("aiQuoteExtras"),compose=$("aiQuoteCompose");
 const reopen=$("aiQuoteReopen"),cancel=$("aiQuoteCancel"),stateNote=$("aiQuoteStateNote"),fallback=$("aiQuoteGmailFallback");
 let quotes=[],selected=null;
-const LABELS={pending_review:"new",reviewing:"draft",approved:"approved, not sent yet",sent:"sent",cancelled:"cancelled"};
+const LABELS={pending_review:"new",reviewing:"draft",approved:"approved, not sent yet",sent:"quote sent",booking_drafted:"booking confirmation drafted in Gmail",cancelled:"cancelled"};
 const NOTES={
  pending_review:"Write the price and email, then save the draft.",
  reviewing:"Draft saved. Approving locks the content and opens it in Gmail for you to send.",
  approved:"Approved. Nothing is sent until you press Send in Gmail. Come back and press \"I've sent it\" afterwards.",
- sent:"Sent from your Gmail. This record is closed.",
+ sent:"Quote sent. When the customer replies to accept, a Booking Confirmation draft with PDF is prepared in Gmail for you to send.",
+ booking_drafted:"Booking Confirmation is waiting in your Gmail drafts. Check it and press Send.",
  cancelled:"Cancelled. This record is closed."
 };
 const actionMessage=$("aiQuoteActionMessage");
