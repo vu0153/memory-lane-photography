@@ -15,8 +15,8 @@ An internal-only AI Management Dashboard within the existing Memory Lane Admin i
 
 | Account | Admin display | Default language | Portrait |
 | --- | --- | --- | --- |
-| mark@marklee.au | Mark | English (en-AU) | Second uploaded photo, glasses with canola field background |
-| ngoclong327@gmail.com | Long | Vietnamese (vi-VN) | First uploaded photo, blue sky background |
+| (Mark admin account) | Mark | English (en-AU) | Second uploaded photo, glasses with canola field background |
+| (Long admin account) | Long | Vietnamese (vi-VN) | First uploaded photo, blue sky background |
 
 Both accounts are verified and allowlisted in staging Supabase as of 28 November 2026. Render profile from authenticated server-side user ID, not an unverified email field or client-side toggle. The preview mockup's Mark/Long switch is **not** an impersonation feature and must not appear in the live Admin.
 

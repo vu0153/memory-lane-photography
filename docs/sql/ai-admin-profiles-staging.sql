@@ -11,11 +11,12 @@ CREATE TABLE IF NOT EXISTS public.ai_admin_profiles (
 ALTER TABLE public.ai_admin_profiles ENABLE ROW LEVEL SECURITY;
 REVOKE ALL ON public.ai_admin_profiles FROM PUBLIC,anon,authenticated;
 GRANT SELECT,INSERT,UPDATE,DELETE ON public.ai_admin_profiles TO service_role;
+-- Seed (already applied on staging). Replace the <..._ADMIN_EMAIL> placeholders locally; never commit real admin emails.
 INSERT INTO public.ai_admin_profiles(user_id,display_name,locale)
-SELECT id, CASE WHEN lower(email)='mark@marklee.au' THEN 'Mark' ELSE 'Long' END,
- CASE WHEN lower(email)='mark@marklee.au' THEN 'en-AU' ELSE 'vi-VN' END
+SELECT id, CASE WHEN lower(email)='<MARK_ADMIN_EMAIL>' THEN 'Mark' ELSE 'Long' END,
+ CASE WHEN lower(email)='<MARK_ADMIN_EMAIL>' THEN 'en-AU' ELSE 'vi-VN' END
 FROM auth.users
-WHERE lower(email) IN ('mark@marklee.au','ngoclong327@gmail.com')
+WHERE lower(email) IN ('<MARK_ADMIN_EMAIL>','<LONG_ADMIN_EMAIL>')
 AND email_confirmed_at IS NOT NULL
 AND EXISTS(SELECT 1 FROM public.admin_users a WHERE a.user_id=auth.users.id)
 ON CONFLICT(user_id) DO NOTHING;

@@ -28,11 +28,11 @@
 
 ## Owner QA checklist
 1. In Cloudflare Deployments, open the **newest successful Preview** on feature/ai-live-chat, append /admin.html.
-2. Log in as mark@marklee.au; confirm portrait, English greeting, org chart, real quote counts and empty states.
+2. Log in as Mark (owner account); confirm portrait, English greeting, org chart, real quote counts and empty states.
 3. Hover Customer Service and other department cards: popup should appear nearby on wide desktop; click pins it; Escape closes it.
 4. Tap department cards on iPad/mobile and test responsive layout with no horizontal page overflow.
 5. Open AI Manager from sidebar: verify English replies for Mark and only task proposals (no execution).
-6. Log out, then log in as ngoclong327@gmail.com; confirm Long's portrait and Vietnamese greeting/Manager replies.
+6. Log out, then log in as Long (owner account); confirm Long's portrait and Vietnamese greeting/Manager replies.
 7. Test quote inbox and policy editor, including correct separation of Manager conversation history.
 8. Test stale/no-network states and reduced-motion preference.
 9. Do not merge PR until a real-browser QA pass, an API budget review and production-release gate review.
