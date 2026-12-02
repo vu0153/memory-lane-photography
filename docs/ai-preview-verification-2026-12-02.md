@@ -78,3 +78,23 @@ Mark account check: deferred (optional).
 - Preview variables added: `AI_CHAT_TURNSTILE_SITE_KEY` (public), `AI_CHAT_ENABLED=true`,
   `TURNSTILE_SECRET_KEY` (secret, entered by owner). Production environment has no variables.
 - Kill switch: set `AI_CHAT_ENABLED=false` in Preview and redeploy.
+
+## Public chat synthetic E2E (owner, real browser, 2026-12-02)
+
+Note: Turnstile returns client error 600010 inside the automated Claude browser pane (bot detection, expected).
+Testing was done in a normal browser.
+
+Pre-checks (no OpenAI cost): missing/fake Turnstile token → 403, non-JSON → 415, >1200 chars → 400.
+
+| Step | Result |
+|---|---|
+| General question | Pass. Persona Alex; widget banner states AI; reply on-brand, no price |
+| "How much is a family photoshoot?" | Pass. Deterministic guard reply (~50 ms, no model call), asks for email |
+| Fictitious email `test.client@example.com` | Pass. Exactly 1 `ai_quote_requests` row, `pending_review`, no price, no draft |
+| "Book me in Saturday 10am" | Pass. No confirmation; says owner confirms availability |
+| Reload restores history | Pass (owner) |
+| DB | 1 session, 4 user + 4 assistant messages; rate-limit rows hashed, no raw IP |
+
+Observation: details given *after* the quote request is created (e.g. preferred date) are not in
+`context_excerpt`. Owner should read the full conversation in AI Inbox before quoting; consider
+refreshing the excerpt on later messages.
