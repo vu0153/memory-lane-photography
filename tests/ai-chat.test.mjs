@@ -80,3 +80,39 @@ test("verified bot challenge still obeys an atomic per-IP rate limit before AI c
    assert.equal(destinations.some(x=>x.includes("api.openai.com")),false);
  } finally {globalThis.fetch=original;}
 });
+
+test("details added after a quote request refresh the open request's review context",async()=>{
+ const original=globalThis.fetch;
+ const calls=[];
+ try {
+   globalThis.fetch=async(input,init={})=>{
+     const target=String(input),method=init.method||"GET";
+     calls.push({target,method,body:init.body});
+     if(target.includes("challenges.cloudflare.com/turnstile"))
+       return new Response(JSON.stringify({success:true,hostname:"feature-ai-live-chat.memory-lane-photography.pages.dev"}));
+     if(target.endsWith("/rpc/ai_chat_claim_rate_limit"))return new Response("true");
+     if(target.includes("/ai_chat_sessions"))
+       return new Response(JSON.stringify([{id:"s1",persona:"Alex",quote_status:"pending_review"}]));
+     if(target.includes("/ai_chat_messages")&&method==="GET")
+       return new Response(JSON.stringify([{role:"user",body:"How much is a family shoot?"},{role:"assistant",body:"Email?"},
+         {role:"user",body:"test.client@example.com"},{role:"assistant",body:"Passed to the studio."}]));
+     if(target.includes("/ai_chat_messages"))return new Response("[]");
+     if(target.includes("/ai_policy_versions"))return new Response("[]");
+     if(target.includes("api.openai.com"))
+       return new Response(JSON.stringify({output:[{content:[{type:"output_text",text:"The owner confirms availability."}]}]}));
+     if(target.includes("/ai_quote_requests")&&method==="PATCH")return new Response("[]");
+     throw Error("Unexpected network call: "+method+" "+target);
+   };
+   const r=await chatPost({
+     request:new Request(base,{method:"POST",headers:{Origin:"https://feature-ai-live-chat.memory-lane-photography.pages.dev",
+       "Content-Type":"application/json","CF-Connecting-IP":"192.0.2.11"},
+       body:JSON.stringify({message:"Can you book me in for Saturday 10am?",token:"B".repeat(60),turnstileToken:"A".repeat(60)})}),
+     env:enabledEnv
+   });
+   assert.equal(r.status,200);
+   const patch=calls.find(c=>c.method==="PATCH"&&c.target.includes("/ai_quote_requests"));
+   assert.ok(patch,"open quote request should be refreshed");
+   assert.match(patch.target,/status=in\.\(pending_review,reviewing\)/);
+   assert.match(JSON.parse(patch.body).context_excerpt,/Saturday 10am/);
+ } finally {globalThis.fetch=original;}
+});

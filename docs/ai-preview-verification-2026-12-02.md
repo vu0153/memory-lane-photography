@@ -95,6 +95,5 @@ Pre-checks (no OpenAI cost): missing/fake Turnstile token → 403, non-JSON → 
 | Reload restores history | Pass (owner) |
 | DB | 1 session, 4 user + 4 assistant messages; rate-limit rows hashed, no raw IP |
 
-Observation: details given *after* the quote request is created (e.g. preferred date) are not in
-`context_excerpt`. Owner should read the full conversation in AI Inbox before quoting; consider
-refreshing the excerpt on later messages.
+Fix (same day): open quote requests (`pending_review`/`reviewing`) now refresh `context_excerpt` on every later
+message, so details given after the request reach AI Inbox. Approved/sent records are never changed.

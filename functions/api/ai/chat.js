@@ -158,6 +158,15 @@ export async function onRequestPost({request,env}){
   reply=await generate(env,session.persona,all);
  }
  await db(env,"ai_chat_messages",{method:"POST",body:{session_id:session.id,role:"assistant",body:reply}});
+ // Keep the owner's review context current: details the customer adds after the quote
+ // request was queued (date, location, group size) must reach AI Inbox. Only open requests
+ // are refreshed; approved/sent/cancelled records stay immutable.
+ if(session.quote_status==="pending_review"){
+  const excerpt=[...all,{role:"assistant",body:reply}].slice(-12).map(m=>m.role+": "+m.body).join("\n").slice(-5000);
+  await db(env,"ai_quote_requests",{method:"PATCH",
+   filters:"?session_id=eq."+encodeURIComponent(session.id)+"&status=in.(pending_review,reviewing)",
+   body:{context_excerpt:excerpt}});
+ }
  if(quoteStatus!==session.quote_status)await db(env,"ai_chat_sessions",{method:"PATCH",filters:"?id=eq."+encodeURIComponent(session.id),body:{quote_status:quoteStatus}});
  return json({token:rawToken,persona:session.persona,reply,quoteStatus});
  }catch(_){return json({error:"Chat is temporarily unavailable. Please use the booking form."},503);}
