@@ -19,7 +19,15 @@ const NOTES={
  sent:"Sent from your Gmail. This record is closed.",
  cancelled:"Cancelled. This record is closed."
 };
+const actionMessage=$("aiQuoteActionMessage");
 function report(message){status.textContent=message;}
+// Feedback for the buttons, shown right under them so it can't be missed.
+function notice(message,ok=false){
+ report(message);
+ if(!actionMessage)return;
+ actionMessage.textContent=message;actionMessage.classList.toggle("ok",ok);actionMessage.hidden=!message;
+ if(!ok)actionMessage.scrollIntoView({block:"nearest",behavior:"smooth"});
+}
 async function request(method,payload){
  const {data}=await supabaseClient.auth.getSession();
  if(!data.session)throw Error("Please sign in to Memory Lane Admin.");
@@ -61,6 +69,7 @@ function showQuote(id){
  subject.value=selected.email_subject||"Your Memory Lane Photo Studio quote";
  body.value=selected.email_body||"Hi,\n\nThanks for your enquiry. Your quote for [session type] is $[price], which includes [what's included].\n\n[Next step, e.g. reply to this email to lock in a date.]\n\nKind regards,\nRicky\nMemory Lane Photo Studio";
  render();
+ if(actionMessage&&actionMessage.dataset.for!==selected.id){actionMessage.hidden=true;actionMessage.dataset.for=selected.id;}
 }
 async function load(){
  report("Loading quote requests...");refresh.disabled=true;
@@ -85,7 +94,7 @@ async function act(button,action,message,afterwards){
  if(!selected)return;
  button.disabled=true;report(message);
  try{const result=await request("PATCH",{id:selected.id,action});await load();if(afterwards)afterwards(result);}
- catch(error){report(error.message);}
+ catch(error){notice(error.message);}
  finally{button.disabled=false;}
 }
 refresh.addEventListener("click",load);
@@ -95,31 +104,31 @@ form.addEventListener("submit",async e=>{
  try{
   await request("PATCH",{id:selected.id,status:"reviewing",quoted_price_aud:price.value,
    email_subject:subject.value,email_body:body.value});
-  report("Draft saved. Nothing has been sent.");await load();
- }catch(error){report(error.message);}
+  await load();notice("Draft saved. Nothing has been sent.",true);
+ }catch(error){notice(error.message);}
  finally{save.disabled=false;}
 });
 approve.addEventListener("click",()=>{
  if(!selected)return;
  const amount=String(selected.quoted_price_aud??"").replace(/\.0+$/,"");
  if(body.value!==(selected.email_body||"")||subject.value!==(selected.email_subject||"")||String(price.value)!==String(selected.quoted_price_aud??""))
-  return report("You have unsaved changes. Save the draft first.");
+  return notice("You have unsaved changes. Press Save draft first.");
  if(amount&&!body.value.replace(/,/g,"").includes(amount))
-  return report("The email doesn't mention the price $"+amount+". Add it to the email and save again.");
- if(/\[[^\]]+\]/.test(body.value))return report("The email still has [placeholders]. Fill them in and save again.");
+  return notice("The email doesn't mention the price $"+amount+". Add it to the email, press Save draft, then approve.");
+ if(/\[[^\]]+\]/.test(body.value))return notice("The email still has text in [square brackets]. Replace it, press Save draft, then approve.");
  const win=window.open("about:blank","_blank");
- approve.disabled=true;report("Approving...");
+ approve.disabled=true;notice("Approving...",true);
  request("PATCH",{id:selected.id,action:"approve"})
-  .then(async result=>{await load();openCompose(win,result);report("Approved. Check the email in Gmail and press Send.");})
-  .catch(error=>{if(win&&!win.closed)win.close();report(error.message);})
+  .then(async result=>{await load();openCompose(win,result);notice("Approved. Check the email in Gmail and press Send.",true);})
+  .catch(error=>{if(win&&!win.closed)win.close();notice(error.message);})
   .finally(()=>{approve.disabled=false;});
 });
 openGmail.addEventListener("click",()=>{if(selected)openCompose(window.open("about:blank","_blank"),selected);});
-markSent.addEventListener("click",()=>act(markSent,"sent","Marking as sent...",()=>report("Marked as sent.")));
-reopen.addEventListener("click",()=>act(reopen,"reopen","Reopening...",()=>report("Back to draft. Approve again after editing.")));
+markSent.addEventListener("click",()=>act(markSent,"sent","Marking as sent...",()=>notice("Marked as sent.",true)));
+reopen.addEventListener("click",()=>act(reopen,"reopen","Reopening...",()=>notice("Back to draft. Approve again after editing.",true)));
 cancel.addEventListener("click",()=>{
  if(!window.confirm("Cancel this quote request? It can't be reopened."))return;
- act(cancel,"cancel","Cancelling...",()=>report("Request cancelled."));
+ act(cancel,"cancel","Cancelling...",()=>notice("Request cancelled.",true));
 });
 window.memoryLaneAIInbox={refresh:load};
 })();
