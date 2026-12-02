@@ -1434,7 +1434,8 @@
         <section id="aiInboxPanel" class="admin-panel" aria-label="AI Inbox and quote requests">
           <h2>AI Inbox &amp; Quote Review</h2>
           <p>Review enquiries collected by the virtual chat assistants. You decide the
-             price and email wording. This preview does not send quote emails.</p>
+             price and email wording. Approving opens a ready-to-send email in Gmail; nothing
+             is sent until you press Send there.</p>
           <button type="button" id="aiInboxRefresh" class="admin-button small">Refresh queue</button>
           <p class="ai-inbox-status" id="aiInboxMessage" role="status"></p>
           <div class="ai-inbox-shell">
@@ -1455,9 +1456,16 @@
                 <input id="aiQuoteSubject" maxlength="150" type="text" required>
                 <label for="aiQuoteBody">Email content</label>
                 <textarea id="aiQuoteBody" maxlength="6000" required></textarea>
-                <p class="ai-inbox-note">Draft only. Quotes must be manually approved and sent
-                  after the outbound email integration has been configured and tested.</p>
-                <button id="aiQuoteDraftSave" class="admin-button" type="submit">Save draft for review</button>
+                <p id="aiQuoteStateNote" class="ai-inbox-note"></p>
+                <div class="ai-inbox-actions">
+                  <button id="aiQuoteDraftSave" class="admin-button" type="submit">Save draft</button>
+                  <button id="aiQuoteApprove" class="admin-button" type="button" hidden>Approve &amp; open in Gmail</button>
+                  <button id="aiQuoteOpenGmail" class="admin-button" type="button" hidden>Open in Gmail again</button>
+                  <button id="aiQuoteMarkSent" class="admin-button" type="button" hidden>I've sent it</button>
+                  <button id="aiQuoteReopen" class="admin-button secondary" type="button" hidden>Edit again</button>
+                  <button id="aiQuoteCancel" class="admin-button secondary" type="button" hidden>Cancel request</button>
+                </div>
+                <p id="aiQuoteGmailFallback" class="ai-inbox-note" hidden></p>
               </form>
               <p class="ai-inbox-note">Your quote will not be displayed in live chat.</p>
             </div>

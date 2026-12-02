@@ -1,19 +1,24 @@
-/* Memory Lane Admin AI Inbox, stage 1: manual review only. */
+/* Memory Lane Admin AI Inbox: owner review, approval, then send from the owner's own Gmail.
+ * The server never sends email. Approval locks the content; the Gmail window is built from
+ * the content the server returns for the approved record, not from the editable form. */
 (function(){
 "use strict";
 const panel=document.getElementById("aiInboxPanel");
 if(!panel)return;
-const refresh=document.getElementById("aiInboxRefresh");
-const queue=document.getElementById("aiInboxQueue");
-const form=document.getElementById("aiQuoteDraftForm");
-const status=document.getElementById("aiInboxMessage");
-const customer=document.getElementById("aiQuoteCustomer");
-const context=document.getElementById("aiQuoteContext");
-const price=document.getElementById("aiQuotePrice");
-const subject=document.getElementById("aiQuoteSubject");
-const body=document.getElementById("aiQuoteBody");
-const submit=document.getElementById("aiQuoteDraftSave");
+const $=id=>document.getElementById(id);
+const refresh=$("aiInboxRefresh"),queue=$("aiInboxQueue"),form=$("aiQuoteDraftForm"),status=$("aiInboxMessage");
+const customer=$("aiQuoteCustomer"),context=$("aiQuoteContext"),price=$("aiQuotePrice"),subject=$("aiQuoteSubject"),body=$("aiQuoteBody");
+const save=$("aiQuoteDraftSave"),approve=$("aiQuoteApprove"),openGmail=$("aiQuoteOpenGmail"),markSent=$("aiQuoteMarkSent");
+const reopen=$("aiQuoteReopen"),cancel=$("aiQuoteCancel"),stateNote=$("aiQuoteStateNote"),fallback=$("aiQuoteGmailFallback");
 let quotes=[],selected=null;
+const LABELS={pending_review:"new",reviewing:"draft",approved:"approved, not sent yet",sent:"sent",cancelled:"cancelled"};
+const NOTES={
+ pending_review:"Write the price and email, then save the draft.",
+ reviewing:"Draft saved. Approving locks the content and opens it in Gmail for you to send.",
+ approved:"Approved. Nothing is sent until you press Send in Gmail. Come back and press \"I've sent it\" afterwards.",
+ sent:"Sent from your Gmail. This record is closed.",
+ cancelled:"Cancelled. This record is closed."
+};
 function report(message){status.textContent=message;}
 async function request(method,payload){
  const {data}=await supabaseClient.auth.getSession();
@@ -26,16 +31,36 @@ async function request(method,payload){
  if(!response.ok)throw Error(value.error||"Unable to load AI requests.");
  return value;
 }
+function gmailUrl(q){
+ return "https://mail.google.com/mail/?view=cm&fs=1&to="+encodeURIComponent(q.email)+
+  "&su="+encodeURIComponent(q.email_subject||"")+"&body="+encodeURIComponent(q.email_body||"");
+}
+// Open the tab synchronously inside the click so popup blockers allow it, then point it at Gmail.
+function openCompose(win,q){
+ const url=gmailUrl(q);
+ if(win&&!win.closed){win.opener=null;win.location.href=url;fallback.hidden=true;return;}
+ fallback.textContent="";const a=document.createElement("a");
+ a.href=url;a.target="_blank";a.rel="noopener";a.textContent="Your browser blocked the Gmail window. Open the email in Gmail.";
+ fallback.append(a);fallback.hidden=false;
+}
+function render(){
+ const st=selected.status,editable=st==="pending_review"||st==="reviewing",open=editable||st==="approved";
+ for(const el of [price,subject,body])el.readOnly=!editable;
+ save.hidden=!editable;approve.hidden=st!=="reviewing";
+ openGmail.hidden=markSent.hidden=reopen.hidden=st!=="approved";cancel.hidden=!open;
+ stateNote.textContent=NOTES[st]||"";fallback.hidden=true;
+}
 function showQuote(id){
  selected=quotes.find(q=>q.id===id)||null;
  for(const item of queue.querySelectorAll(".ai-inbox-item"))item.classList.toggle("active",item.dataset.id===id);
  form.hidden=!selected;
  if(!selected)return;
- customer.textContent=selected.email+" · "+selected.status;
+ customer.textContent=selected.email+" · "+(LABELS[selected.status]||selected.status);
  context.textContent=selected.context_excerpt||"No additional context.";
  price.value=selected.quoted_price_aud==null?"":selected.quoted_price_aud;
- subject.value=selected.email_subject||"Memory Lane Photo Studio: Your photography enquiry";
- body.value=selected.email_body||"Hi,\n\nThank you for contacting Memory Lane Photo Studio. Here is your personalised quote:\n\n[Add the approved price, session details and conditions here.]\n\nKind regards,\nMemory Lane Photo Studio";
+ subject.value=selected.email_subject||"Your Memory Lane Photo Studio quote";
+ body.value=selected.email_body||"Hi,\n\nThanks for your enquiry. Your quote for [session type] is $[price], which includes [what's included].\n\n[Next step, e.g. reply to this email to lock in a date.]\n\nKind regards,\nRicky\nMemory Lane Photo Studio";
+ render();
 }
 async function load(){
  report("Loading quote requests...");refresh.disabled=true;
@@ -47,7 +72,7 @@ async function load(){
    const button=document.createElement("button");button.type="button";button.className="ai-inbox-item";
    button.dataset.id=q.id;
    const title=document.createElement("strong");title.textContent=q.email;
-   const small=document.createElement("small");small.textContent=q.status+" · "+new Date(q.created_at).toLocaleDateString("en-AU");
+   const small=document.createElement("small");small.textContent=(LABELS[q.status]||q.status)+" · "+new Date(q.created_at).toLocaleDateString("en-AU");
    button.append(title,small);button.addEventListener("click",()=>showQuote(q.id));queue.appendChild(button);
   }
   if(selected&&quotes.some(q=>q.id===selected.id))showQuote(selected.id);
@@ -56,16 +81,45 @@ async function load(){
  }catch(error){report(error.message);form.hidden=true;}
  finally{refresh.disabled=false;}
 }
+async function act(button,action,message,afterwards){
+ if(!selected)return;
+ button.disabled=true;report(message);
+ try{const result=await request("PATCH",{id:selected.id,action});await load();if(afterwards)afterwards(result);}
+ catch(error){report(error.message);}
+ finally{button.disabled=false;}
+}
 refresh.addEventListener("click",load);
 form.addEventListener("submit",async e=>{
  e.preventDefault();if(!selected)return;
- submit.disabled=true;report("Saving draft...");
+ save.disabled=true;report("Saving draft...");
  try{
   await request("PATCH",{id:selected.id,status:"reviewing",quoted_price_aud:price.value,
    email_subject:subject.value,email_body:body.value});
-  report("Draft saved. No email has been sent.");await load();
+  report("Draft saved. Nothing has been sent.");await load();
  }catch(error){report(error.message);}
- finally{submit.disabled=false;}
+ finally{save.disabled=false;}
+});
+approve.addEventListener("click",()=>{
+ if(!selected)return;
+ const amount=String(selected.quoted_price_aud??"").replace(/\.0+$/,"");
+ if(body.value!==(selected.email_body||"")||subject.value!==(selected.email_subject||"")||String(price.value)!==String(selected.quoted_price_aud??""))
+  return report("You have unsaved changes. Save the draft first.");
+ if(amount&&!body.value.replace(/,/g,"").includes(amount))
+  return report("The email doesn't mention the price $"+amount+". Add it to the email and save again.");
+ if(/\[[^\]]+\]/.test(body.value))return report("The email still has [placeholders]. Fill them in and save again.");
+ const win=window.open("about:blank","_blank");
+ approve.disabled=true;report("Approving...");
+ request("PATCH",{id:selected.id,action:"approve"})
+  .then(async result=>{await load();openCompose(win,result);report("Approved. Check the email in Gmail and press Send.");})
+  .catch(error=>{if(win&&!win.closed)win.close();report(error.message);})
+  .finally(()=>{approve.disabled=false;});
+});
+openGmail.addEventListener("click",()=>{if(selected)openCompose(window.open("about:blank","_blank"),selected);});
+markSent.addEventListener("click",()=>act(markSent,"sent","Marking as sent...",()=>report("Marked as sent.")));
+reopen.addEventListener("click",()=>act(reopen,"reopen","Reopening...",()=>report("Back to draft. Approve again after editing.")));
+cancel.addEventListener("click",()=>{
+ if(!window.confirm("Cancel this quote request? It can't be reopened."))return;
+ act(cancel,"cancel","Cancelling...",()=>report("Request cancelled."));
 });
 window.memoryLaneAIInbox={refresh:load};
 })();

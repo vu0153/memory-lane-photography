@@ -97,3 +97,16 @@ Pre-checks (no OpenAI cost): missing/fake Turnstile token → 403, non-JSON → 
 
 Fix (same day): open quote requests (`pending_review`/`reviewing`) now refresh `context_excerpt` on every later
 message, so details given after the request reach AI Inbox. Approved/sent records are never changed.
+
+## Quote sending: approve, then send from Gmail (owner decision, 2026-12-02)
+
+Owner chose to send quotes from their own Gmail instead of an email provider. No API keys,
+DNS changes or outbound email code. Lifecycle (server-enforced in `functions/api/ai/admin/quotes.js`):
+
+`pending_review` → `reviewing` (draft saved) → `approved` (content locked, approver and time recorded;
+AI Inbox opens a prefilled Gmail compose window built from the stored approved content) →
+`sent` (owner confirms after pressing Send; chat session becomes `quoted`).
+`reopen` returns an approved quote to draft and clears the approval. `cancel` closes any open request.
+Each transition is a single filtered PATCH, so double clicks or two tabs get 409 instead of a second change.
+The browser also blocks approval while the email still has `[placeholders]` or doesn't mention the saved price.
+Tests: `tests/ai-quote-approval.test.mjs`.
