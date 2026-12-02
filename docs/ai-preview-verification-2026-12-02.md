@@ -71,3 +71,10 @@ Items 1–9: **pass** (reported by owner). No console errors.
 Database confirmation after item 5: exactly 1 `ai_manager_tasks` row (`customer_service`, `proposed`),
 2 `ai_manager_messages` rows (owner + manager), no quotes or chat sessions. No side effects.
 Mark account check: deferred (optional).
+
+## Public chat enablement (Preview only, 2026-12-02)
+
+- Turnstile widget `Memory Lane AI Chat Preview`, hostname `memory-lane-photography.pages.dev`, mode Managed.
+- Preview variables added: `AI_CHAT_TURNSTILE_SITE_KEY` (public), `AI_CHAT_ENABLED=true`,
+  `TURNSTILE_SECRET_KEY` (secret, entered by owner). Production environment has no variables.
+- Kill switch: set `AI_CHAT_ENABLED=false` in Preview and redeploy.
