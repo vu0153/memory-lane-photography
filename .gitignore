@@ -1,3 +1,19 @@
 
 .DS_Store
 **/.DS_Store
+
+# Local secrets and environment files
+.env
+.env.*
+!.env.example
+.dev.vars
+.dev.vars.*
+!.dev.vars.example
+
+# Node / test output
+node_modules/
+.coverage/
+coverage/
+# Generated booking confirmations contain client data
+tools/booking-confirmation/*.pdf
+tools/booking-confirmation/booking*.json
