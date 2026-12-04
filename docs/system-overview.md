@@ -1,0 +1,58 @@
+# Memory Lane AI system: overview (5 Dec 2026)
+
+Diagrams (FigJam, Ricky's Figma drafts): Architecture, Customer to Booking Flow, Quote Status
+Lifecycle, Data Model. This file is the written companion. Everything here runs on **staging / Preview**
+only; Production (`main`, memorylaneadelaide.com, Supabase `dwqnbzugacobmmjbcswr`) is untouched.
+
+## 1. Building blocks
+
+| Layer | What | Where |
+|---|---|---|
+| Public site + AI Chat | Chat widget, Turnstile challenge, same-browser history | `index.html`, `js/ai-chat.js`, `css/ai-chat.css` |
+| Admin Dashboard | Owner profile, org chart, AI Manager, Policies, AI Inbox | `admin.html`, `js/ai-dashboard.js`, `js/ai-manager.js`, `js/ai-inbox.js` |
+| Hosting / backend | Cloudflare Pages + Pages Functions, branch Preview `feature-ai-live-chat` | `functions/api/ai/**` |
+| Chat API | Turnstile, rate limit (24/h per hashed IP), policies, OpenAI, quote request creation | `functions/api/ai/chat.js` |
+| Admin APIs | JWT + allowlist; Manager (proposals only), overview, quotes (draft, AI draft, approve, sent, cancel) | `functions/api/ai/admin/*.js` |
+| Database | Supabase staging `livorstsjtixdgksuzou`, RLS on, backend-only access | `docs/sql/*.sql` |
+| Booking task | Scheduled Claude task every 2 h, 8am to 8pm Adelaide: reads Gmail replies, drafts confirmation + PDF | `docs/booking-confirmation-runbook.md`, `tools/booking-confirmation/` |
+| External | OpenAI Responses API (`store:false`), Cloudflare Turnstile, Supabase Auth, Gmail (drafts only) | |
+
+## 2. End-to-end flow
+
+1. Customer chats. Turnstile and the rate limit run before any paid model call.
+2. AI consults (occasion, date, location, style, advice) using owner policies `services`, `customer_service`, `booking`, `brand_voice`. It never states prices, photo counts, availability or confirmations.
+3. Customer gives an email or asks for a price: one `ai_quote_requests` row, `pending_review`. Later messages keep refreshing its context.
+4. AI Inbox: Ricky enters package name, price, length, minimum photos, then "Draft quote email with AI". The server rejects drafts with any other dollar amount.
+5. Ricky edits, saves, approves (content locked, approver recorded). Gmail compose opens; Ricky presses Send, then "I've sent it" (`sent`).
+6. Booking task: customer reply that clearly accepts gets the next `ML-YYYY-NNNN` reference, a PDF in the ML-2026-1629 design and a Gmail draft in the same thread (`booking_drafted`). Anything else is reported to Ricky. Nothing is ever sent automatically.
+7. Ricky checks the draft and sends it.
+
+## 3. Data (Supabase staging)
+
+| Table | Holds | Personal data |
+|---|---|---|
+| `admin_users`, `ai_admin_profiles` | Owner allowlist, name, locale, portrait | Owners only |
+| `ai_agent_registry` | Manager + 5 departments, `preview`/`planned` | No |
+| `ai_policy_versions` | Versioned owner policies, one active per key | No |
+| `ai_manager_messages`, `ai_manager_tasks` | Owner chat with Manager, proposed tasks | Owner text |
+| `ai_chat_sessions`, `ai_chat_messages` | Customer chats; token stored only as SHA-256 | **Yes** |
+| `ai_quote_requests` | Email, context, draft, price, `package`, booking reference | **Yes** |
+| `ai_chat_rate_limits` | Salted IP hash buckets | Hashed only |
+| `ai_studio_settings` | `last_manual_booking_reference` | No |
+
+RPCs (backend only): `ai_chat_claim_rate_limit`, `ai_publish_policy`, `ai_allocate_booking_reference`.
+
+## 4. What is real vs planned
+
+| Area | State |
+|---|---|
+| Dashboard, Manager proposals, Customer Service chat, AI Inbox, booking drafts | Working on Preview / staging |
+| Booking, Studio Operations, Marketing, Finance agents | Planned only (registry rows, no workers) |
+| Production release | Not started; PR #1 is Draft |
+
+## 5. Open items before going live
+
+1. Retention and privacy notice for chat data (proposed: keep 12 months).
+2. Production database tables, Turnstile hostname for memorylaneadelaide.com, OpenAI spend cap, release and rollback plan.
+3. End-to-end test of quote reply to booking draft with a real second inbox.
+4. Decide whether manual Gmail quotes (outside AI Inbox) should also get booking drafts.
