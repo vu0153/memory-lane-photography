@@ -65,7 +65,8 @@ form.addEventListener("submit",async e=>{
  try{
   const r=await fetch(API,{method:"POST",headers:{"Content-Type":"application/json","Accept":"application/json"},
    body:JSON.stringify({message,token:token(),turnstileToken})});
-  const data=await r.json();if(!r.ok)throw Error(data.error||"Chat is temporarily unavailable.");
+  const data=await r.json();
+  if(!r.ok){if(data.token&&!token())saveToken(data.token);throw Error(data.error||"Chat is temporarily unavailable.");}
   saveToken(data.token);setPersona(data.persona);bubble("assistant",data.reply);
  }catch(err){bubble("system",err.message||"Message not sent. Please try again.");}
  finally{reset();input.focus();}

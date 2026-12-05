@@ -112,7 +112,12 @@ async function generate(env,persona,messages){
  const r=await fetch("https://api.openai.com/v1/responses",{method:"POST",
   headers:{"Authorization":"Bearer "+env.OPENAI_API_KEY,"Content-Type":"application/json"},
   body:JSON.stringify(payload)});
- if(!r.ok)throw Error("AI service unavailable");
+ if(!r.ok){
+  // Log only the upstream status and error code (never message content) for diagnosis.
+  let code="";try{const e=await r.json();code=(e.error&&(e.error.code||e.error.type))||"";}catch(_){}
+  console.error("ai_chat_upstream_error",JSON.stringify({status:r.status,code,model:payload.model}));
+  throw Error("AI service unavailable");
+ }
  const data=await r.json();
  const text=(data.output||[]).flatMap(x=>x.content||[]).filter(x=>x.type==="output_text").map(x=>x.text).join("\n").trim();
  if(!text)throw Error("AI response empty");
@@ -141,10 +146,12 @@ export async function onRequestPost({request,env}){
  try{data=await request.json()}catch(_){return json({error:"Invalid JSON"},400);}
  const message=typeof data.message==="string"?data.message.trim():"";
  if(!message||message.length>1200)return json({error:"Please enter a shorter message"},400);
+ let rawToken=null;
  try{
  if(!await verifyTurnstile(env,request,data.turnstileToken))return json({error:"Please complete the verification challenge"},403);
  if(!await claimRateLimit(env,request))return json({error:"Too many messages. Please try later or use the booking form."},429);
- let rawToken=data.token,session=null;
+ let session=null;
+ rawToken=data.token;
  if(rawToken){session=await loadSession(env,rawToken);if(!session)return json({error:"Session expired. Clear chat storage to start again."},401);}
  else{
   rawToken=randomToken();
@@ -189,5 +196,9 @@ export async function onRequestPost({request,env}){
  }
  if(quoteStatus!==session.quote_status)await db(env,"ai_chat_sessions",{method:"PATCH",filters:"?id=eq."+encodeURIComponent(session.id),body:{quote_status:quoteStatus}});
  return json({token:rawToken,persona:session.persona,reply,quoteStatus});
- }catch(_){return json({error:"Chat is temporarily unavailable. Please use the booking form."},503);}
+ }catch(e){
+  console.error("ai_chat_error",String(e&&e.message||e).slice(0,120));
+  // Return the session token so a retry continues the same conversation instead of starting a new one.
+  return json({error:"Sorry, I couldn't reply just now. Please try again in a moment, or use the booking form.",...(rawToken?{token:rawToken}:{})},503);
+ }
 }
