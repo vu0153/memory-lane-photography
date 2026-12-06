@@ -1,4 +1,4 @@
-# Memory Lane AI system: overview (5 Dec 2026)
+# Memory Lane AI system: overview (6 Dec 2026)
 
 Diagrams (FigJam, Ricky's Figma drafts): Architecture, Customer to Booking Flow, Quote Status
 Lifecycle, Data Model. This file is the written companion. Everything here runs on **staging / Preview**
@@ -9,12 +9,15 @@ only; Production (`main`, memorylaneadelaide.com, Supabase `dwqnbzugacobmmjbcswr
 | Layer | What | Where |
 |---|---|---|
 | Public site + AI Chat | Chat widget, Turnstile challenge, same-browser history | `index.html`, `js/ai-chat.js`, `css/ai-chat.css` |
-| Admin Dashboard | Owner profile, org chart, AI Manager, Policies, AI Inbox | `admin.html`, `js/ai-dashboard.js`, `js/ai-manager.js`, `js/ai-inbox.js` |
+| Admin Dashboard | Owner profile, Studio HQ (3D office), AI Manager, Policies, AI Inbox | `admin.html`, `js/ai-dashboard.js`, `js/ai-manager.js`, `js/ai-inbox.js` |
+| Studio HQ | Three.js isometric office: one room per department, cartoon head reports on click, Atlas (Manager) shows change requests to approve | `js/ai-office3d.js`, `css/ai-office3d.css`, `js/vendor/three-0.170.0.module.min.js` |
 | Hosting / backend | Cloudflare Pages + Pages Functions, branch Preview `feature-ai-live-chat` | `functions/api/ai/**` |
 | Chat API | Turnstile, rate limit (24/h per hashed IP), policies, OpenAI, quote request creation | `functions/api/ai/chat.js` |
-| Admin APIs | JWT + allowlist; Manager (proposals only), overview, quotes (draft, AI draft, approve, sent, cancel) | `functions/api/ai/admin/*.js` |
+| Admin APIs | JWT + allowlist; Manager (proposals + change requests), overview, reports, quotes (draft, AI draft, approve, sent, cancel) | `functions/api/ai/admin/*.js` |
 | Database | Supabase staging `livorstsjtixdgksuzou`, RLS on, backend-only access | `docs/sql/*.sql` |
 | Quote follow-up task | Scheduled Claude task hourly, 8am to 9pm Adelaide: reads customer replies, sends booking confirmation + PDF, win-back or clarifying emails, adds calendar hold | `docs/quote-followup-runbook.md`, `tools/booking-confirmation/` |
+| Booking dept (Ben) | Scheduled task 7:47 and 17:47 Adelaide: read-only check of upcoming bookings, calendar clashes, missing details; writes `ai_department_reports` | `docs/booking-department-runbook.md` |
+| Change request builder | Scheduled task every 2 hours (:21, 9am to 9pm): builds owner-approved `ai_change_requests` on `feature/ai-live-chat` only, runs tests, pushes | `docs/change-request-executor-runbook.md` |
 | External | OpenAI Responses API (`store:false`), Cloudflare Turnstile, Supabase Auth, Gmail (drafts only) | |
 
 ## 2. End-to-end flow
@@ -39,6 +42,9 @@ only; Production (`main`, memorylaneadelaide.com, Supabase `dwqnbzugacobmmjbcswr
 | `ai_quote_requests` | Email, context, draft, price, `package`, booking reference | **Yes** |
 | `ai_chat_rate_limits` | Salted IP hash buckets | Hashed only |
 | `ai_studio_settings` | `last_manual_booking_reference` | No |
+| `ai_quote_events` | Follow-up actions per quote (email sent, hand-over) | Email ids only |
+| `ai_department_reports` | Daily department reports (Ben), English + Vietnamese summary | No |
+| `ai_change_requests` | Architecture changes: proposed by Atlas or requested by Ricky, approve/reject, built status | No |
 
 RPCs (backend only): `ai_chat_claim_rate_limit`, `ai_publish_policy`, `ai_allocate_booking_reference`.
 
@@ -46,8 +52,8 @@ RPCs (backend only): `ai_chat_claim_rate_limit`, `ai_publish_policy`, `ai_alloca
 
 | Area | State |
 |---|---|
-| Dashboard, Manager proposals, Customer Service chat, AI Inbox, booking drafts | Working on Preview / staging |
-| Booking, Studio Operations, Marketing, Finance agents | Planned only (registry rows, no workers) |
+| Dashboard, Studio HQ, Manager proposals, Customer Service chat, AI Inbox, quote follow-up, Booking dept reports | Working on Preview / staging |
+| Studio Operations, Marketing, Finance agents | Planned only (registry rows, no workers; shown dozing in Studio HQ) |
 | Production release | Not started; PR #1 is Draft |
 
 ## 5. Open items before going live
@@ -56,3 +62,10 @@ RPCs (backend only): `ai_chat_claim_rate_limit`, `ai_publish_policy`, `ai_alloca
 2. Production database tables, Turnstile hostname for memorylaneadelaide.com, OpenAI spend cap, release and rollback plan.
 3. End-to-end test of quote reply to booking draft with a real second inbox.
 4. Decide whether manual Gmail quotes (outside AI Inbox) should also get booking drafts.
+
+
+## 6. Change requests (how Atlas changes the system)
+
+1. Atlas proposes (max 2 per Manager reply) or Ricky types a request in Atlas's drawer.
+2. Ricky approves or rejects in Studio HQ. Owner-typed requests are approved on creation.
+3. The builder task picks up `approved` rows, works on `feature/ai-live-chat` only, runs tests, pushes, marks the row `built` or `failed`, and sends Ricky a push notification. It never touches Production, `main`, prices, or secrets.
