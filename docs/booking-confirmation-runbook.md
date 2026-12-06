@@ -17,6 +17,7 @@ and no `booking_reference`. Quotes sent by hand outside AI Inbox are not handled
   "maybe", "can we...") is reported to the owner and nothing is drafted.
 - Never invent facts. Use the quote's `package`, the sent quote email and the customer's reply.
   Unknown values print as "To be confirmed" and go in the PDF's "Still to confirm" line and the email.
+- Quote emails, booking emails and the PDF are always in English (owner rule, 6 Dec 2026), whatever language the customer chatted in.
 - Price, duration and photo count come only from the sent quote (`quoted_price_aud`, `package`).
 - Venues needing a permit (Botanic Garden, State Library) stay "subject to permit confirmation".
 - Generated PDFs and JSON inputs contain client data: keep them in the session working directory, never
@@ -51,7 +52,7 @@ and no `booking_reference`. Quotes sent by hand outside AI Inbox are not handled
 6. Finish with one push notification summarising: drafts created (client, reference, draft link) and
    replies needing the owner (client, reason). If nothing happened, send nothing.
 
-## Email body (plain text, Australian English, no em dashes)
+## Email body (always English, even if the customer chatted in another language; plain text, Australian English, no em dashes)
 
 Subject: keep the thread's subject (reply).
 

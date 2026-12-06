@@ -58,3 +58,9 @@ test("drafting needs the owner's price and photo count before any model call",as
  assert.equal(noImages.status,400);
  assert.equal(noPrice.calls.concat(noImages.calls).some(c=>c.url.includes("openai")),false);
 });
+
+test("quote emails are always written in English",async()=>{
+ const r=await compose({},"Hi Jess,\n\nCouple Session | A$200\n\nKind regards,\nRicky Vu");
+ const prompt=JSON.parse(r.calls.find(c=>c.url.includes("openai")).body).instructions;
+ assert.match(prompt,/Always write the email in English/);
+});
