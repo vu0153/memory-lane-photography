@@ -124,6 +124,8 @@ function composeInstructions(pkg,policies){
  "Always write the email in English, even when the chat was in Vietnamese or another language: translate the customer's details faithfully into English. Write in natural, warm Australian English, like Ricky writing personally. Plain text email, no markdown, no bold. Use '- ' for list lines. No em or en dashes.",
  "Structure: greeting by first name (or 'Hi there' if unknown); one or two sentences reacting to their occasion; 'Here's what you're after:' followed by a short list of what they asked for (session type, date and time, location, who is coming, style, special requests), using only details from the chat; the package with the exact figures given below; 'How we'll make it work:' with 2 or 3 sentences confirming their style and the advice discussed (light, location, wardrobe, flow of the session); a question for only the essential details still missing; the line: If you're happy with this, just reply to confirm and I'll send your Booking Confirmation with the full session plan.; then the signature.",
  "Package block, exactly these facts and nothing more: "+pkg.service_label+" | A$"+pkg.price+"; Up to "+pkg.duration+" of photography; A minimum of "+pkg.images+" professionally selected and edited high-resolution JPEG photos; Private online gallery; Gentle posing guidance."+(pkg.extras?" Owner notes to include: "+pkg.extras:""),
+ "In 'Here's what you're after', list only details the customer actually gave. Never write Unknown, None, N/A or TBC there; ask for missing essentials in the question paragraph instead.",
+ "Use Australian spelling (finalise, colour, organise), correct plurals (1.5 hours, 1 hour) and no hype words (perfect, perfectly, stunning, timeless).",
  "If the location may need a permit or venue fee, say the studio will confirm any fee before the booking. Never invent prices, extra services, dates, availability, delivery times or RAW files.",
  "Signature lines: Kind regards, / Ricky Vu / Memory Lane Photo Studio / 0492 830 966 / ngoclong327@gmail.com / https://memorylaneadelaide.com",
  "Subject format: Photography Quote | <Service> | <Date or 'Your session'>.",
@@ -140,7 +142,7 @@ export async function onRequestPost({request,env}){
   const b=await request.json();
   if(b.action!=="compose"||!uuid.test(b.id||""))return json({error:"Invalid request"},400);
   const price=Number(b.quoted_price_aud),images=Number(b.images);
-  const duration=String(b.duration||"").trim().slice(0,40),service=String(b.service_label||"").trim().slice(0,80);
+  const duration=String(b.duration||"").trim().slice(0,40).replace(/^(\d+(?:\.\d+)?)\s*hour$/i,(m,n)=>n+(Number(n)===1?" hour":" hours")),service=String(b.service_label||"").trim().slice(0,80);
   const extras=String(b.extras||"").trim().slice(0,600);
   if(!Number.isFinite(price)||price<=0||price>100000)return json({error:"Enter the price first."},400);
   if(!Number.isInteger(images)||images<1||images>1000)return json({error:"Enter the number of edited photos."},400);

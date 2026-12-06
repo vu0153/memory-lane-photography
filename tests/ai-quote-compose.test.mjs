@@ -64,3 +64,10 @@ test("quote emails are always written in English",async()=>{
  const prompt=JSON.parse(r.calls.find(c=>c.url.includes("openai")).body).instructions;
  assert.match(prompt,/Always write the email in English/);
 });
+
+test("quote prompt pluralises hours and bans placeholder values",async()=>{
+ const r=await compose({duration:"1.5 hour"},"Hi,\n\nFamily | A$200\n\nRicky Vu");
+ const prompt=JSON.parse(r.calls.find(c=>c.url.includes("openai")).body).instructions;
+ assert.match(prompt,/Up to 1\.5 hours of photography/);
+ assert.match(prompt,/Never write Unknown, None/);
+});
