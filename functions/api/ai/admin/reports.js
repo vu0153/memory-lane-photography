@@ -77,7 +77,7 @@ export function buildReports({quotes,sessions,tasks,changes,deptReports,registry
  out.booking={head:"Ben",role:t("Head of Booking & Scheduling","Trưởng phòng Đặt lịch"),state:state("booking"),
   lines:[
    t(`${booked.length} confirmed booking(s) from the website pipeline.`,`${booked.length} booking đã xác nhận từ website.`),
-   bookingReport?bookingReport.summary:t("My first calendar check hasn't run yet. I check Ricky's Google Calendar every morning.","Mình chưa chạy lần kiểm tra lịch đầu tiên. Mỗi sáng mình sẽ đọc Google Calendar của Ricky."),
+   bookingReport?(vi&&bookingReport.data?.summary_vi?bookingReport.data.summary_vi:bookingReport.summary):t("My first calendar check hasn't run yet. I check Ricky's Google Calendar every morning.","Mình chưa chạy lần kiểm tra lịch đầu tiên. Mỗi sáng mình sẽ đọc Google Calendar của Ricky."),
   ],
   checked_at:bookingReport?.created_at||null,upcoming,calendar:bookingReport?.data||null};
  const planned=(slug,head,en,vi_,needsEn,needsVi)=>({head,role:t(en,vi_),state:state(slug),
