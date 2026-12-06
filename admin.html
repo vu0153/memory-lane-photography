@@ -15,6 +15,7 @@
   <link rel="stylesheet" href="css/ai-inbox.css?v=1" />
   <link rel="stylesheet" href="css/ai-manager.css?v=1" />
   <link rel="stylesheet" href="css/ai-dashboard.css?v=1" />
+  <link rel="stylesheet" href="css/ai-office3d.css?v=1" />
 
   <style>
     body {
@@ -1297,6 +1298,14 @@
                 </div>
               </div>
               <div class="ml-section-head"><div><h2 id="mlOrgTitle">AI Company Organisational Structure</h2><p id="mlOrgSubtitle">One AI Manager, five specialist departments</p></div><span class="ml-mode-note" id="mlStageLabel">STAGING PREVIEW</span></div>
+              <section id="mlOffice" class="ml-office" aria-label="Studio HQ, 3D office of AI departments">
+                <div class="ml-office-head"><strong class="ml-office-title">Studio HQ</strong><span class="ml-office-status" role="status">Loading the office…</span></div>
+                <div class="ml-office-stage">
+                  <div class="ml-office-canvas"><canvas aria-hidden="true"></canvas><div class="ml-office-labels"></div></div>
+                  <aside class="ml-office-drawer" hidden aria-live="polite" aria-label="Department report"></aside>
+                </div>
+                <div class="ml-office-chips" aria-label="Departments"></div>
+              </section>
               <section class="ml-org-card" aria-label="Interactive organisation chart">
                 <div class="ml-org-center">
                   <div class="ml-owner-chip"><span data-ml-icon="user"></span><span><strong id="mlOwnerNode">Studio Owner</strong><br><span id="mlOwnerLabel">Studio leadership</span></span></div>
@@ -2261,5 +2270,6 @@
   <script src="js/ai-inbox.js?v=1"></script>
   <script src="js/ai-manager.js?v=1"></script>
   <script src="js/ai-dashboard.js?v=1"></script>
+  <script type="module" src="js/ai-office3d.js?v=1"></script>
 </body>
 </html>

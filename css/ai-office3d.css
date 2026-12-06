@@ -1,0 +1,60 @@
+/* Studio HQ 3D office. Motion: drawer ease-out 240ms, labels ease 150ms, all off for reduced motion. */
+.ml-office{margin:0 0 22px;background:linear-gradient(180deg,#f8fbff 0%,#e9f0fa 100%);border:1px solid #dbe4f0;border-radius:22px;padding:16px 16px 12px;box-shadow:0 18px 40px -28px rgba(20,34,58,.45)}
+.ml-office-head{display:flex;align-items:baseline;justify-content:space-between;gap:12px;padding:0 4px 8px}
+.ml-office-title{font-size:18px;letter-spacing:-.01em;color:#14223a}
+.ml-office-status{font-size:13px;color:#5a6b85}
+.ml-office-stage{position:relative;display:flex;gap:14px}
+.ml-office-canvas{position:relative;flex:1;min-width:0;height:min(62vh,560px);border-radius:16px;overflow:hidden;background:radial-gradient(120% 90% at 50% 10%,#ffffff 0%,#e4ecf7 70%)}
+.ml-office-canvas canvas{display:block;width:100%;height:100%;touch-action:manipulation}
+.ml-office-labels{position:absolute;inset:0;pointer-events:none}
+.ml-office-label{position:absolute;left:0;top:0;pointer-events:auto;display:flex;flex-direction:column;align-items:center;gap:1px;padding:6px 10px 7px;border:0;border-radius:12px;background:rgba(255,255,255,.92);box-shadow:0 6px 16px -8px rgba(20,34,58,.5);font:inherit;color:#14223a;cursor:pointer;white-space:nowrap;transition:background-color 150ms ease,box-shadow 150ms ease}
+.ml-office-label strong{font-size:13px;line-height:1.1}
+.ml-office-label small{font-size:11px;color:#5a6b85}
+.ml-office-label.is-active{background:#14223a;color:#fff}
+.ml-office-label.is-active small{color:#c9d6ea}
+.ml-office-label:focus-visible,.ml-office-chip:focus-visible,.ml-office-close:focus-visible{outline:3px solid #5aa9ff;outline-offset:2px}
+.ml-office-dot{position:absolute;top:6px;right:6px;width:7px;height:7px;border-radius:50%}
+.ml-office-dot.live{background:#2fbf71;box-shadow:0 0 0 3px rgba(47,191,113,.2)}
+.ml-office-dot.planned{background:#a4b0c2}
+@media (hover:hover) and (pointer:fine){.ml-office-label:hover{box-shadow:0 10px 22px -10px rgba(20,34,58,.6)}}
+.ml-office-drawer{width:340px;flex:none;max-height:min(62vh,560px);overflow:auto;background:#fff;border:1px solid #dbe4f0;border-radius:16px;padding:16px;animation:mlOfficeIn 240ms cubic-bezier(.215,.61,.355,1)}
+@keyframes mlOfficeIn{from{opacity:0;transform:translateX(12px) scale(.98)}to{opacity:1;transform:none}}
+.ml-office-drawer-top{display:flex;align-items:center;gap:10px}
+.ml-office-drawer-top h3{margin:0;font-size:17px}
+.ml-office-drawer-top small{color:#5a6b85}
+.ml-office-drawer-top>div{flex:1;min-width:0}
+.ml-office-avatar{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;color:#fff;font-weight:700}
+.ml-office-close{width:32px;height:32px;border:0;border-radius:10px;background:#eef3f9;font-size:20px;cursor:pointer}
+.ml-office-state{display:inline-block;margin:10px 0 4px;padding:3px 10px;border-radius:999px;font-size:12px;font-weight:600}
+.ml-office-state.live{background:#e3f7ec;color:#1d7a48}
+.ml-office-state.planned{background:#eef1f6;color:#5a6b85}
+.ml-office-speech{position:relative;margin:8px 0 10px;padding:12px 14px;border-radius:14px;background:#f3f7fd;font-size:14px;line-height:1.5}
+.ml-office-speech p{margin:0 0 6px}.ml-office-speech p:last-child{margin:0}
+.ml-office-alert{margin:6px 0;padding:8px 10px;border-radius:10px;background:#fff4e5;color:#7a4a00;font-size:13px}
+.ml-office-drawer h4{margin:14px 0 6px;font-size:13px;text-transform:uppercase;letter-spacing:.04em;color:#5a6b85}
+.ml-office-list,.ml-office-changes{list-style:none;margin:0;padding:0;font-size:13px}
+.ml-office-list li{padding:6px 0;border-bottom:1px solid #eef1f6}
+.ml-office-changes li{padding:10px 0;border-bottom:1px solid #eef1f6}
+.ml-office-changes p{margin:4px 0;font-size:13px;color:#34445e}
+.ml-office-chip-status{margin-left:8px;padding:1px 8px;border-radius:999px;font-size:11px;background:#eef1f6;color:#5a6b85}
+.ml-office-chip-status.s-proposed{background:#fff4e5;color:#7a4a00}.ml-office-chip-status.s-approved,.ml-office-chip-status.s-in_progress{background:#e7f0ff;color:#1f4fa3}.ml-office-chip-status.s-done{background:#e3f7ec;color:#1d7a48}.ml-office-chip-status.s-failed,.ml-office-chip-status.s-rejected{background:#fde8e8;color:#9b1c1c}
+.ml-office-row{display:flex;gap:8px;margin-top:6px}
+.ml-office-meta{font-size:12px;color:#7b8aa3}
+.ml-office-form{display:flex;flex-direction:column;gap:8px;margin:12px 0}
+.ml-office-form textarea{font:inherit;font-size:13px;padding:8px 10px;border:1px solid #cfd8e3;border-radius:10px;resize:vertical}
+.ml-office-chips{display:flex;flex-wrap:wrap;gap:6px;padding:10px 2px 0}
+.ml-office-chip{border:1px solid #d6dfeb;background:#fff;border-radius:999px;padding:6px 12px;font:inherit;font-size:12.5px;color:#14223a;cursor:pointer;transition:background-color 150ms ease}
+.ml-office-chip[aria-pressed="true"]{background:#14223a;color:#fff;border-color:#14223a}
+.ml-office-chip:active,.ml-office-label:active{transform:scale(.97)}
+.ml-has-office .ml-org-card,.ml-has-office .ml-org-down{display:none}
+@media (max-width:900px){
+ .ml-office-stage{flex-direction:column}
+ .ml-office-canvas{height:auto;aspect-ratio:1/1;max-height:70vh}
+ .ml-office-drawer{width:auto;max-height:none}
+ .ml-office-label small{display:none}
+}
+@media (prefers-reduced-motion:reduce){
+ .ml-office-drawer{animation:none}
+ .ml-office-label,.ml-office-chip{transition:none}
+ .ml-office-chip:active,.ml-office-label:active{transform:none}
+}
