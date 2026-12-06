@@ -818,7 +818,10 @@ async function loadBookings() {
     return;
   }
 
-  allBookings = data || [];
+  // Preview Finance adds AI quotes (read-only rows) so stats, charts, filters and PDF cover every enquiry.
+  const extraRows = Array.isArray(window.memoryLaneFinanceRows) ? window.memoryLaneFinanceRows : [];
+  allBookings = [...(data || []), ...extraRows]
+    .sort((a, b) => String(b.created_at || "").localeCompare(String(a.created_at || "")));
   populateServiceFilterOptions(allBookings);
 
   updateSummary(allBookings);
@@ -1398,6 +1401,38 @@ function renderBookings(bookings) {
     const shortMessage = message.length > 90 ? `${message.slice(0, 90)}...` : message;
     const notesFlag = booking.admin_notes ? `<div class="booking-contact">Internal note saved</div>` : "";
 
+    if (booking.source === "ai") {
+      return `
+      <tr class="booking-row-ai">
+        <td>${formatDateTime(booking.created_at)}</td>
+        <td>
+          <div class="booking-name">${escapeHtml(booking.full_name || "Unknown")}</div>
+          <div class="booking-contact">AI chat${booking.booking_reference ? " · " + escapeHtml(booking.booking_reference) : ""}</div>
+        </td>
+        <td>
+          <div class="booking-contact">
+            <span>No phone</span>
+            <span>${escapeHtml(booking.email || "No email")}</span>
+          </div>
+        </td>
+        <td>${escapeHtml(booking.service_type || "Not provided")}</td>
+        <td>${formatDate(booking.preferred_date)}</td>
+        <td>
+          <span class="booking-price">${formatCurrency(parseMoney(booking.quoted_price))}</span>
+        </td>
+        <td>
+          <div class="booking-message">${escapeHtml(message.length > 90 ? message.slice(0, 90) + "..." : message)}</div>
+        </td>
+        <td><span class="status-badge ai-status">${escapeHtml(formatStatus(status))}</span></td>
+        <td>
+          <div class="booking-row-actions">
+            <button class="detail-button open-ai-inbox-button" type="button">Open in AI Inbox</button>
+          </div>
+        </td>
+      </tr>
+    `;
+    }
+
     return `
       <tr>
         <td>${formatDateTime(booking.created_at)}</td>
@@ -1444,6 +1479,11 @@ function renderBookings(bookings) {
 }
 
 function handleBookingTableClick(event) {
+  if (event.target.closest(".open-ai-inbox-button")) {
+    if (window.memoryLaneAIDashboard) window.memoryLaneAIDashboard.openSection("inbox");
+    return;
+  }
+
   const deleteButton = event.target.closest(".delete-booking-button");
 
   if (deleteButton) {

@@ -225,6 +225,11 @@ async function boot(){
   }
   if(rep.checked_at)drawer.appendChild(el("p","ml-office-meta",t("Last calendar check: ","Lần kiểm tra lịch gần nhất: ")+new Date(rep.checked_at).toLocaleString(locale)));
   if(slug==="manager")renderChanges();
+  if(rep.open){
+   const open=el("button","ml-action",t("Open Finance & Reports","Mở Tài chính & Báo cáo"));open.type="button";
+   open.addEventListener("click",()=>{deselect();window.memoryLaneAIDashboard?.openSection(rep.open);});
+   drawer.appendChild(open);
+  }
   const ask=el("button","ml-action",slug==="manager"?t("Talk to Atlas","Trò chuyện với Atlas"):t("Ask the AI Manager about this team","Hỏi AI Manager về phòng này"));
   ask.type="button";ask.addEventListener("click",()=>document.querySelector('[data-ml-go="manager"]')?.click());
   drawer.appendChild(ask);

@@ -15,7 +15,8 @@
   <link rel="stylesheet" href="css/ai-inbox.css?v=1" />
   <link rel="stylesheet" href="css/ai-manager.css?v=1" />
   <link rel="stylesheet" href="css/ai-dashboard.css?v=1" />
-  <link rel="stylesheet" href="css/ai-office3d.css?v=1" />
+  <link rel="stylesheet" href="css/ai-office3d.css?v=2" />
+  <link rel="stylesheet" href="css/ai-finance.css?v=1" />
 
   <style>
     body {
@@ -1270,7 +1271,7 @@
               <button type="button" class="ml-side-link" disabled><span data-ml-icon="calendar"></span><span class="ml-nav-label">Bookings</span><small class="ml-nav-note">Planned</small></button>
               <button type="button" class="ml-side-link" disabled><span data-ml-icon="camera"></span><span class="ml-nav-label">Studio Operations</span><small class="ml-nav-note">Planned</small></button>
               <button type="button" class="ml-side-link" disabled><span data-ml-icon="voice"></span><span class="ml-nav-label">Marketing</span><small class="ml-nav-note">Planned</small></button>
-              <button type="button" class="ml-side-link" disabled><span data-ml-icon="stats"></span><span class="ml-nav-label">Finance &amp; Reports</span><small class="ml-nav-note">Planned</small></button>
+              <button type="button" class="ml-side-link" data-ml-go="finance"><span data-ml-icon="stats"></span><span class="ml-nav-label">Finance &amp; Reports</span></button>
             </nav>
             <div class="ml-side-bottom">
               <div id="mlSideAvatar" class="ml-avatar tiny">ML</div>
@@ -1438,6 +1439,49 @@
               <p id="aiPolicyStatus" class="ai-manager-status" role="status"></p>
             </form>
           </div>
+        </section>
+
+        <section id="aiFinancePanel" class="admin-panel" aria-label="Finance and reports">
+          <div class="fin-head">
+            <span class="fin-avatar" aria-hidden="true">F</span>
+            <div><h2 id="finTitle">Felix · Finance &amp; Reports</h2><p id="finSubtitle">Money received, balances to collect and the full enquiry and revenue dashboard.</p></div>
+            <button type="button" class="admin-button small light" id="finRefresh">Refresh</button>
+          </div>
+          <p id="finMessage" class="fin-message" role="status" hidden></p>
+          <div class="fin-cards" id="finCards"></div>
+          <div class="fin-report" id="finReport" hidden></div>
+          <div class="fin-block">
+            <div class="fin-block-head"><h3 id="finJobsTitle">Booked jobs &amp; balances</h3>
+              <label class="fin-toggle"><input type="checkbox" id="finOnlyOwing"> <span id="finOnlyOwingLabel">Only jobs with money owing</span></label></div>
+            <div class="fin-table-wrap"><table class="fin-table">
+              <thead><tr><th id="finThJob">Job</th><th id="finThDate">Session</th><th id="finThPrice">Price</th><th id="finThPaid">Paid</th><th id="finThOwing">Owing</th><th></th></tr></thead>
+              <tbody id="finJobs"><tr><td colspan="6" class="empty-state">Loading…</td></tr></tbody>
+            </table></div>
+            <form id="finPayForm" class="fin-pay-form" hidden novalidate>
+              <h4 id="finPayTitle">Record a payment</h4>
+              <input type="hidden" id="finPaySource"><input type="hidden" id="finPaySourceId">
+              <div class="fin-pay-grid">
+                <label><span id="finPayKindLabel">Type</span><select id="finPayKind">
+                  <option value="deposit">Deposit</option><option value="balance">Balance</option><option value="full">Paid in full</option><option value="refund">Refund</option><option value="other">Other</option></select></label>
+                <label><span id="finPayAmountLabel">Amount (A$)</span><input id="finPayAmount" type="number" min="0.01" step="0.01" inputmode="decimal" required></label>
+                <label><span id="finPayDateLabel">Date received</span><input id="finPayDate" type="date" required></label>
+                <label><span id="finPayMethodLabel">Method</span><select id="finPayMethod">
+                  <option value="bank_transfer">Bank transfer</option><option value="payid">PayID</option><option value="cash">Cash</option><option value="card">Card</option><option value="other">Other</option></select></label>
+                <label class="fin-wide"><span id="finPayNoteLabel">Note (optional)</span><input id="finPayNote" maxlength="500"></label>
+              </div>
+              <div class="fin-pay-actions"><button type="submit" class="admin-button small" id="finPaySave">Save payment</button>
+                <button type="button" class="admin-button small light" id="finPayCancel">Cancel</button></div>
+              <p id="finPayError" class="fin-error" role="alert" hidden></p>
+            </form>
+          </div>
+          <details class="fin-block" id="finHistoryBox">
+            <summary><h3 id="finHistoryTitle">Payment history</h3></summary>
+            <div class="fin-table-wrap"><table class="fin-table">
+              <thead><tr><th id="finThPaidOn">Date</th><th id="finThFor">For</th><th id="finThType">Type</th><th id="finThMethod">Method</th><th id="finThAmount">Amount</th><th></th></tr></thead>
+              <tbody id="finHistory"></tbody>
+            </table></div>
+          </details>
+          <div id="finLegacySlot" class="fin-legacy"></div>
         </section>
 
         <section id="aiInboxPanel" class="admin-panel" aria-label="AI Inbox and quote requests">
@@ -2266,10 +2310,11 @@
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="js/supabase.js?v=20261127-preview-staging"></script>
-  <script src="js/admin.js?v=20261127-preview-ai-login"></script>
+  <script src="js/admin.js?v=20261207-finance"></script>
   <script src="js/ai-inbox.js?v=1"></script>
   <script src="js/ai-manager.js?v=1"></script>
-  <script src="js/ai-dashboard.js?v=1"></script>
-  <script type="module" src="js/ai-office3d.js?v=1"></script>
+  <script src="js/ai-finance.js?v=1"></script>
+  <script src="js/ai-dashboard.js?v=2"></script>
+  <script type="module" src="js/ai-office3d.js?v=2"></script>
 </body>
 </html>

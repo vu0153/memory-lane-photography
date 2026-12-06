@@ -4,6 +4,7 @@
  * Change requests: GET lists, POST creates (owner), PATCH approves or rejects (owner).
  * Approved requests are implemented by the executor task on the feature branch only.
  */
+import {buildFinance} from "./finance.js";
 const PROJECT="https://livorstsjtixdgksuzou.supabase.co";
 const reply=(value,status=200)=>new Response(JSON.stringify(value),{status,headers:{"Content-Type":"application/json; charset=utf-8","Cache-Control":"no-store","X-Content-Type-Options":"nosniff"}});
 const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
@@ -37,7 +38,7 @@ const firstName=email=>{const n=String(email||"").split("@")[0].replace(/[._\d]+
 const count=(rows,pred)=>rows.filter(pred).length;
 
 // Heads and their reports, bilingual. `lines` are short factual sentences.
-export function buildReports({quotes,sessions,tasks,changes,deptReports,registry,locale}){
+export function buildReports({quotes,sessions,tasks,changes,deptReports,registry,locale,finance=null}){
  const vi=locale==="vi-VN",t=(en,v)=>vi?v:en;
  const since=Date.now()-7*864e5;
  const week=sessions.filter(s=>Date.parse(s.created_at)>=since).length;
@@ -87,7 +88,9 @@ export function buildReports({quotes,sessions,tasks,changes,deptReports,registry
   "shoot checklists and a place where edited galleries are tracked (e.g. Google Drive).","checklist buổi chụp và nơi theo dõi gallery đã chỉnh (ví dụ Google Drive).");
  out.marketing=planned("marketing","Mia","Head of Brand & Marketing","Trưởng phòng Thương hiệu & Marketing",
   "access to approved photos and a posting calendar; posts stay owner-approved.","quyền dùng ảnh đã duyệt và lịch đăng bài; bài đăng vẫn do bạn duyệt.");
- out.finance=planned("finance","Felix","Head of Finance & Analytics","Trưởng phòng Tài chính",
+ out.finance=finance&&state("finance")!=="planned"
+  ?{head:"Felix",role:t("Head of Finance & Analytics","Trưởng phòng Tài chính"),state:state("finance"),...finance.report}
+  :planned("finance","Felix","Head of Finance & Analytics","Trưởng phòng Tài chính",
   `payment records. For now: A$${revenue.toLocaleString("en-AU")} in confirmed bookings (quoted, not paid).`,
   `dữ liệu thanh toán. Hiện tại: A$${revenue.toLocaleString("en-AU")} giá trị booking đã chốt (theo báo giá, chưa phải tiền đã nhận).`);
  return out;
@@ -107,9 +110,14 @@ export async function onRequestGet({request,env}){
    records(env,"ai_department_reports","?select=agent_slug,summary,data,created_at&order=created_at.desc&limit=30"),
    records(env,"ai_agent_registry","?select=slug,launch_state")
   ]);
+  const [bookings,payments]=await Promise.all([
+   records(env,"bookings","?select=id,created_at,full_name,service_type,preferred_date,status,quoted_price&order=created_at.desc&limit=2000").catch(()=>[]),
+   records(env,"finance_payments","?select=source,source_id,kind,amount_aud,paid_on&limit=2000").catch(()=>[])
+  ]);
   const locale=prof[0]?.locale||"en-AU";
+  const finance=buildFinance({bookings,aiQuotes:quotes,payments,locale});
   return reply({generated_at:new Date().toISOString(),locale,
-   reports:buildReports({quotes,sessions,tasks,changes,deptReports,registry,locale}),changes});
+   reports:buildReports({quotes,sessions,tasks,changes,deptReports,registry,locale,finance}),changes});
  }catch(_){return reply({error:"Unable to load reports"},503);}
 }
 
