@@ -16,6 +16,7 @@ only; Production (`main`, memorylaneadelaide.com, Supabase `dwqnbzugacobmmjbcswr
 | Admin APIs | JWT + allowlist; Manager (proposals + change requests), overview, reports, quotes (draft, AI draft, approve, sent, cancel) | `functions/api/ai/admin/*.js` |
 | Database | Supabase staging `livorstsjtixdgksuzou`, RLS on, backend-only access | `docs/sql/*.sql` |
 | Quote follow-up task | Scheduled Claude task hourly, 8am to 9pm Adelaide: reads customer replies, sends booking confirmation + PDF, win-back or clarifying emails, adds calendar hold | `docs/quote-followup-runbook.md`, `tools/booking-confirmation/` |
+| Finance (Felix) | Finance & Reports view: received, owing, quotes waiting, alerts, balances per job, payment ledger, plus the original revenue dashboard (stats, 3 charts, filters, status, notes, price, delete, PDF export) with AI quotes merged in | `js/ai-finance.js`, `functions/api/ai/admin/finance.js`, `css/ai-finance.css` |
 | Booking dept (Ben) | Scheduled task 7:47 and 17:47 Adelaide: read-only check of upcoming bookings, calendar clashes, missing details; writes `ai_department_reports` | `docs/booking-department-runbook.md` |
 | Change request builder | Scheduled task every 2 hours (:21, 9am to 9pm): builds owner-approved `ai_change_requests` on `feature/ai-live-chat` only, runs tests, pushes | `docs/change-request-executor-runbook.md` |
 | External | OpenAI Responses API (`store:false`), Cloudflare Turnstile, Supabase Auth, Gmail (drafts only) | |
@@ -41,6 +42,8 @@ only; Production (`main`, memorylaneadelaide.com, Supabase `dwqnbzugacobmmjbcswr
 | `ai_chat_sessions`, `ai_chat_messages` | Customer chats; token stored only as SHA-256 | **Yes** |
 | `ai_quote_requests` | Email, context, draft, price, `package`, booking reference | **Yes** |
 | `ai_chat_rate_limits` | Salted IP hash buckets | Hashed only |
+| `bookings` | Website enquiry form (staging copy of the Production table; `[TEST]` rows are sample data) | **Yes** |
+| `finance_payments` | Money received per job (deposit, balance, full, refund), backend-only | No |
 | `ai_studio_settings` | `last_manual_booking_reference` | No |
 | `ai_quote_events` | Follow-up actions per quote (email sent, hand-over) | Email ids only |
 | `ai_department_reports` | Daily department reports (Ben), English + Vietnamese summary | No |
@@ -52,14 +55,14 @@ RPCs (backend only): `ai_chat_claim_rate_limit`, `ai_publish_policy`, `ai_alloca
 
 | Area | State |
 |---|---|
-| Dashboard, Studio HQ, Manager proposals, Customer Service chat, AI Inbox, quote follow-up, Booking dept reports | Working on Preview / staging |
-| Studio Operations, Marketing, Finance agents | Planned only (registry rows, no workers; shown dozing in Studio HQ) |
+| Dashboard, Studio HQ, Manager proposals, Customer Service chat, AI Inbox, quote follow-up, Booking dept reports, Finance | Working on Preview / staging |
+| Studio Operations, Marketing agents | Planned only (registry rows, no workers; shown dozing in Studio HQ) |
 | Production release | Not started; PR #1 is Draft |
 
 ## 5. Open items before going live
 
 1. Retention and privacy notice for chat data (proposed: keep 12 months).
-2. Production database tables, Turnstile hostname for memorylaneadelaide.com, OpenAI spend cap, release and rollback plan.
+2. Before release: delete the `[TEST]` rows in staging `bookings`/`finance_payments`; create `finance_payments` in Production (Production already has `bookings`). Production database tables, Turnstile hostname for memorylaneadelaide.com, OpenAI spend cap, release and rollback plan.
 3. End-to-end test of quote reply to booking draft with a real second inbox.
 4. Decide whether manual Gmail quotes (outside AI Inbox) should also get booking drafts.
 
