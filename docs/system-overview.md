@@ -14,7 +14,7 @@ only; Production (`main`, memorylaneadelaide.com, Supabase `dwqnbzugacobmmjbcswr
 | Chat API | Turnstile, rate limit (24/h per hashed IP), policies, OpenAI, quote request creation | `functions/api/ai/chat.js` |
 | Admin APIs | JWT + allowlist; Manager (proposals only), overview, quotes (draft, AI draft, approve, sent, cancel) | `functions/api/ai/admin/*.js` |
 | Database | Supabase staging `livorstsjtixdgksuzou`, RLS on, backend-only access | `docs/sql/*.sql` |
-| Booking task | Scheduled Claude task every 2 h, 8am to 8pm Adelaide: reads Gmail replies, drafts confirmation + PDF | `docs/booking-confirmation-runbook.md`, `tools/booking-confirmation/` |
+| Quote follow-up task | Scheduled Claude task hourly, 8am to 9pm Adelaide: reads customer replies, sends booking confirmation + PDF, win-back or clarifying emails, adds calendar hold | `docs/quote-followup-runbook.md`, `tools/booking-confirmation/` |
 | External | OpenAI Responses API (`store:false`), Cloudflare Turnstile, Supabase Auth, Gmail (drafts only) | |
 
 ## 2. End-to-end flow
@@ -24,8 +24,8 @@ only; Production (`main`, memorylaneadelaide.com, Supabase `dwqnbzugacobmmjbcswr
 3. Customer gives an email or asks for a price: one `ai_quote_requests` row, `pending_review`. Later messages keep refreshing its context.
 4. AI Inbox: Ricky enters package name, price, length, minimum photos, then "Draft quote email with AI". The server rejects drafts with any other dollar amount.
 5. Ricky edits, saves, approves (content locked, approver recorded). Gmail compose opens; Ricky presses Send, then "I've sent it" (`sent`).
-6. Booking task: customer reply that clearly accepts gets the next `ML-YYYY-NNNN` reference, a PDF in the ML-2026-1629 design and a Gmail draft in the same thread (`booking_drafted`). Anything else is reported to Ricky. Nothing is ever sent automatically.
-7. Ricky checks the draft and sends it.
+6. Follow-up task (automatic, owner decision 6 Dec 2026): accept, with date, time and location known and the calendar free, sends the Booking Confirmation with PDF, adds a calendar hold (`booked`). Decline gets a win-back email, unclear gets a clarifying question (`negotiating`). Price requests, complaints and anything risky go to Ricky (`needs_owner`). Price and package never change automatically.
+7. Ricky gets a push notification for every email sent and every hand-over.
 
 ## 3. Data (Supabase staging)
 

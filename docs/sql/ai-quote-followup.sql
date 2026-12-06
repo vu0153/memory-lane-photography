@@ -1,0 +1,6 @@
+-- STAGING ONLY (livorstsjtixdgksuzou). Applied as migration add_quote_followup_automation on 2026-12-06.
+-- See docs/quote-followup-runbook.md.
+-- * ai_quote_requests.status adds negotiating, needs_owner, booked, lost
+-- * ai_quote_requests adds gmail_thread_id, auto_reply_count, booked_at, calendar_event_id
+-- * ai_quote_events: one row per customer email handled (unique customer_message_id), backend only
+-- * ai_allocate_booking_reference accepts sent, negotiating, booking_drafted, booked

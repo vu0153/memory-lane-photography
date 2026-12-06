@@ -1,5 +1,5 @@
 -- STAGING ONLY (livorstsjtixdgksuzou). Applied as migration add_booking_reference_allocation on 2026-12-02.
--- See docs/booking-confirmation-runbook.md. Function body mirrors the live migration.
+-- See docs/quote-followup-runbook.md. Function body mirrors the live migration.
 alter table public.ai_quote_requests drop constraint if exists ai_quote_requests_status_check;
 alter table public.ai_quote_requests add constraint ai_quote_requests_status_check
   check (status in ('pending_review','reviewing','approved','sent','booking_drafted','cancelled'));

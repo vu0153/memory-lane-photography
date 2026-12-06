@@ -12,12 +12,16 @@ const save=$("aiQuoteDraftSave"),approve=$("aiQuoteApprove"),openGmail=$("aiQuot
 const service=$("aiQuoteService"),duration=$("aiQuoteDuration"),images=$("aiQuoteImages"),extras=$("aiQuoteExtras"),compose=$("aiQuoteCompose");
 const reopen=$("aiQuoteReopen"),cancel=$("aiQuoteCancel"),stateNote=$("aiQuoteStateNote"),fallback=$("aiQuoteGmailFallback");
 let quotes=[],selected=null;
-const LABELS={pending_review:"new",reviewing:"draft",approved:"approved, not sent yet",sent:"quote sent",booking_drafted:"booking confirmation drafted in Gmail",cancelled:"cancelled"};
+const LABELS={pending_review:"new",reviewing:"draft",approved:"approved, not sent yet",sent:"quote sent",negotiating:"AI following up with customer",needs_owner:"needs you",booking_drafted:"booking confirmation drafted in Gmail",booked:"booked",lost:"lost",cancelled:"cancelled"};
 const NOTES={
  pending_review:"Write the price and email, then save the draft.",
  reviewing:"Draft saved. Approving locks the content and opens it in Gmail for you to send.",
  approved:"Approved. Nothing is sent until you press Send in Gmail. Come back and press \"I've sent it\" afterwards.",
- sent:"Quote sent. When the customer replies to accept, a Booking Confirmation draft with PDF is prepared in Gmail for you to send.",
+ sent:"Quote sent. The AI follows up on the customer's reply automatically: booking confirmation if they accept, a follow-up question otherwise.",
+ negotiating:"The AI is following up with the customer by email. Check the Gmail thread for the conversation.",
+ needs_owner:"The customer needs your reply (price request, complaint or something the AI won't decide). Reply from Gmail.",
+ booked:"Booked. Booking Confirmation and PDF were sent automatically and a calendar hold was added.",
+ lost:"Closed as lost.",
  booking_drafted:"Booking Confirmation is waiting in your Gmail drafts. Check it and press Send.",
  cancelled:"Cancelled. This record is closed."
 };
