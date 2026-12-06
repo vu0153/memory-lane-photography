@@ -5,6 +5,35 @@
 const PERSONAS=["Sophie","Emma","Alex","Olivia"];
 const PRICE_RE=/\b(price|pricing|prices|cost|costs|how much|rate|rates|quote|quotation|fees|budget)\b/i;
 const EMAIL_RE=/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/i;
+// Vietnamese price questions (no \b: JS word boundaries do not cover accented letters).
+const PRICE_VI_RE=/(bao nhiêu tiền|giá bao nhiêu|giá cả|bảng giá|báo giá|chi phí|giá chụp|giá như thế nào|giá sao|nhiêu tiền)/i;
+const VI_RE=/[ăâđêôơưạảấầẩẫậắằẳẵặẹẻẽếềểễệỉịọỏốồổỗộớờởỡợụủứừửữựỳỵỷỹ]/i;
+const wantsPrice=text=>PRICE_RE.test(text)||PRICE_VI_RE.test(text);
+// Fixed replies follow the language of the customer's latest message (Vietnamese or English).
+const FIXED={
+ en:{
+  askEmail:"Prices depend on the shoot, so Ricky puts together a personalised quote with the plan for your session and emails it to you. What's your name and email address?",
+  queued:e=>"Thanks, I've passed everything to Ricky. Your quote and session plan will be emailed to "+e+" once he's reviewed it. Anything you add here, like a date, location or outfit ideas, goes straight into your request.",
+  pending:"Your quote request is with Ricky now, and the quote will come to your email once it's approved. You can add details here, like your preferred date or location.",
+  guard:"Ricky emails each quote after reviewing your request. What's the best email address for you?"
+ },
+ vi:{
+  askEmail:"Giá sẽ tuỳ vào buổi chụp, nên Ricky sẽ lên báo giá riêng kèm kế hoạch buổi chụp rồi gửi qua email cho bạn. Bạn cho mình xin tên và email nhé?",
+  queued:e=>"Cảm ơn bạn, mình đã chuyển hết thông tin cho Ricky rồi. Báo giá và kế hoạch buổi chụp sẽ được gửi tới "+e+" sau khi Ricky xem xong. Bạn muốn bổ sung gì, như ngày chụp, địa điểm hay ý tưởng trang phục, cứ nhắn ở đây nhé, mình sẽ thêm vào yêu cầu của bạn.",
+  pending:"Yêu cầu báo giá của bạn đang được Ricky xem, báo giá sẽ gửi qua email khi duyệt xong. Bạn cứ nhắn thêm ở đây nếu muốn bổ sung ngày hoặc địa điểm nhé.",
+  guard:"Ricky sẽ gửi báo giá qua email sau khi xem yêu cầu của bạn. Bạn cho mình xin email nhé?"
+ }
+};
+// Language of the conversation: the latest customer message that has real words. A message
+// that is only an email or a name ("Vi khanh@x.com") keeps the language used before it.
+const langOf=userTexts=>{
+ for(const raw of [...userTexts].reverse()){
+  const text=String(raw).replace(EMAIL_RE,"").trim();
+  if(VI_RE.test(text))return "vi";
+  if((text.match(/[a-z]{2,}/gi)||[]).length>=3)return "en";
+ }
+ return "en";
+};
 const json=(value,status=200)=>new Response(JSON.stringify(value),{status,headers:{"Content-Type":"application/json; charset=utf-8","Cache-Control":"no-store","X-Content-Type-Options":"nosniff"}});
 const stagingHost=request=>{const host=new URL(request.url).hostname;return host.endsWith(".memory-lane-photography.pages.dev") && host!=="memory-lane-photography.pages.dev";};
 const ready=(env,request)=>stagingHost(request) &&
@@ -69,6 +98,7 @@ function validateOrigin(request){
  return Boolean(origin && origin===new URL(request.url).origin);
 }
 // Deterministic clean-up of two AI writing tells (humanizer §8 dashes, §19 bold), no model call.
+export {langOf,wantsPrice};
 export function tidy(text){
  return String(text)
   .replace(/\s*[\u2014\u2013]\s*/g,", ")
@@ -84,7 +114,9 @@ async function generate(env,persona,messages){
  });
  const instructions=[
  "You are "+persona+", a clearly identified VIRTUAL photography assistant for Memory Lane Photo Studio in Adelaide, South Australia.",
- "Reply in natural, concise Australian English. Be helpful and never pretend to be a human.",
+ "Language: reply in the language of the customer's most recent message (Vietnamese, English, Chinese, Hindi or any other), the way a native speaker would text a friendly local business. It must read as if written in that language, never as a translation. Never say you can only reply in English. If they switch language, switch with them.",
+ "In English use natural Australian English. In Vietnamese call yourself 'mình' and the customer 'bạn' (use 'anh/chị' only if the customer does), use friendly particles like 'nhé', 'ạ', 'nha' naturally and sparingly, and keep place names in English (Glenelg, North Terrace).",
+ "Sound like a real person, but you are a virtual assistant: never claim to be human. If asked, say so in one short phrase and keep helping.",
  "You may discuss family, couples, portrait, friends, graduation, small-wedding and small-event photography, give practical advice (locations, light, wardrobe, what to expect) and collect customer requirements.",
  "Your job is to turn the conversation into a booking: understand what they want, help them picture the session, then offer a personalised quote from Ricky, the photographer.",
  "Never invent pricing, offer discounts, show any quote or dollar amount, or claim that a booking/date is confirmed.",
@@ -98,7 +130,8 @@ async function generate(env,persona,messages){
  // chat-relevant patterns only, so each reply needs a single model call.
  "Writing style (never overrides the rules above): write like a friendly person at a small Adelaide studio texting a client.",
  "Answer first, in 2 to 4 short sentences. Use plain words: is, has, we do. Vary sentence length. Use the customer's name once you know it, not in every reply.",
- "No openers or wrappers: no 'Great question', 'Certainly', 'Of course', 'I'd be happy to help', 'I hope this helps'. Do not repeat back what the customer said.",
+ "No openers or wrappers: no 'Great question', 'Great choice', 'Absolutely', 'Certainly', 'Of course', 'I'd be happy to help', 'happy to help', 'I hope this helps' (or their equivalents in other languages). Do not repeat back what the customer said.",
+ "When you suggest Adelaide Botanic Garden or the State Library, add briefly that a photography permit may be needed and the studio checks it before booking.",
  "Do not use dashes (— or –) as connectors; use a comma, full stop or colon. No bold, headings, bullet lists or emojis.",
  "Avoid 'not just X but Y' contrasts, lists of three for rhythm, and a closing line that restates the reply.",
  "Avoid sales and filler words: stunning, breathtaking, vibrant, nestled, capture timeless memories, cherish, seamless, tailored, elevate, delve, crucial, additionally.",
@@ -123,7 +156,7 @@ async function generate(env,persona,messages){
  if(!text)throw Error("AI response empty");
  // Fail closed on any generated numeric quote.
  if(/(?:\$\s*\d|\bAUD\s*\d|\b\d+(?:\.\d+)?\s*(?:dollars?|AUD)\b)/i.test(text))
-   return "The studio emails each quote after reviewing it. What's the best email address for you?";
+   return FIXED[langOf(messages.filter(m=>m.role==="user").map(m=>m.body))].guard;
  return tidy(text).slice(0,1700);
 }
 export async function onRequestGet({request,env}){
@@ -164,7 +197,8 @@ export async function onRequestPost({request,env}){
  await db(env,"ai_chat_messages",{method:"POST",body:{session_id:session.id,role:"user",body:message}});
  const all=[...prev,{role:"user",body:message}];
  // A volunteered email address is an explicit request to be contacted with a quote.
- const wantsQuote=PRICE_RE.test(message)||session.quote_status==="collecting"||EMAIL_RE.test(message);
+ const wantsQuote=wantsPrice(message)||session.quote_status==="collecting"||EMAIL_RE.test(message);
+ const t=FIXED[langOf(all.filter(m=>m.role==="user").map(m=>m.body))];
  const knownEmail=all.map(m=>m.role==="user"?m.body:"").join(" ").match(EMAIL_RE)?.[0]||"";
  let reply,quoteStatus=session.quote_status;
  if(wantsQuote&&session.quote_status!=="pending_review"){
@@ -174,13 +208,13 @@ export async function onRequestPost({request,env}){
       session_id:session.id,email:knownEmail,status:"pending_review",
       context_excerpt:all.slice(-12).map(m=>m.role+": "+m.body).join("\n").slice(-5000)}});
    quoteStatus="pending_review";
-   reply="Thanks, I've passed everything to Ricky. Your quote and session plan will be emailed to "+knownEmail+" once he's reviewed it. Anything you add here, like a date, location or outfit ideas, goes straight into your request.";
+   reply=t.queued(knownEmail);
   }else{
    quoteStatus="collecting";
-   reply="Prices depend on the shoot, so Ricky puts together a personalised quote with the plan for your session and emails it to you. What's your name and email address?";
+   reply=t.askEmail;
   }
- }else if(PRICE_RE.test(message)&&session.quote_status==="pending_review"){
-  reply="Your quote request is with the studio now, and the quote will come to your email once it's approved. You can add details here, like your preferred date or location.";
+ }else if(wantsPrice(message)&&session.quote_status==="pending_review"){
+  reply=t.pending;
  }else{
   reply=await generate(env,session.persona,all);
  }

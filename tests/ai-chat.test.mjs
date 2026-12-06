@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {onRequestGet as chatGet,onRequestPost as chatPost,tidy} from "../functions/api/ai/chat.js";
+import {onRequestGet as chatGet,onRequestPost as chatPost,tidy,langOf,wantsPrice} from "../functions/api/ai/chat.js";
 import {onRequestGet as adminGet,onRequestPatch as adminPatch} from "../functions/api/ai/admin/quotes.js";
 
 const base = "https://feature-ai-live-chat.memory-lane-photography.pages.dev/api/ai/chat";
@@ -121,4 +121,14 @@ test("tidy removes dash connectors and bold markup from model replies",()=>{
  assert.equal(tidy("We shoot families — and couples – across Adelaide."),"We shoot families, and couples, across Adelaide.");
  assert.equal(tidy("Our **mini session** is short -- about 30 minutes."),"Our mini session is short, about 30 minutes.");
  assert.equal(tidy("Family-friendly, well-lit studio."),"Family-friendly, well-lit studio.");
+});
+
+test("conversation language follows the customer, including email-only messages",()=>{
+ assert.equal(langOf(["tôi muốn book 1 buổi chụp hình cho gia đình"]),"vi");
+ assert.equal(langOf(["chào bạn","Vi khanhvi1122@gmail.com"]),"vi");
+ assert.equal(langOf(["chào bạn","in CBD on 10 December, can you suggest a place?"]),"en");
+ assert.equal(langOf(["hi"]),"en");
+ assert.equal(wantsPrice("giá bao nhiêu vậy bạn"),true);
+ assert.equal(wantsPrice("chụp gia đình mất bao nhiêu tiền"),true);
+ assert.equal(wantsPrice("đánh giá của khách thế nào"),false);
 });
