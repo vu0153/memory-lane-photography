@@ -110,19 +110,25 @@ export function tidy(text){
 // Ricky's busy times (times only, synced from Google Calendar by the scheduled tasks).
 // Returns prompt lines, or [] when the sync is missing or older than 36 hours: then Sophie says nothing about availability.
 const ADL="Australia/Adelaide";
+const parseSynced=v=>Date.parse(String(v||"").replace(" ","T").replace(/([+-]\d{2})$/,"$1:00"));
+export const isFresh=(syncedAt,now=new Date())=>{const t=parseSynced(syncedAt);return !!t&&now.getTime()-t<=36*3600e3;};
 export function busyLines(rows,syncedAt,now=new Date()){
- const synced=Date.parse(syncedAt||"");
- if(!synced||now.getTime()-synced>36*3600e3)return [];
+ // Postgres text timestamps ("2026-12-07 02:48:33.7+00") are normalised to ISO before parsing.
+ if(!isFresh(syncedAt,now))return [];
  const day=new Intl.DateTimeFormat("en-AU",{timeZone:ADL,weekday:"short",day:"numeric",month:"short",year:"numeric"});
  const time=new Intl.DateTimeFormat("en-AU",{timeZone:ADL,hour:"numeric",minute:"2-digit",hour12:true});
  const byDay=new Map();
  for(const r of rows){
   const a=new Date(r.starts_at),b=new Date(r.ends_at);
   if(Number.isNaN(a.getTime())||Number.isNaN(b.getTime())||b<=now)continue;
-  const allDay=b-a>=20*3600e3;
-  const key=day.format(a);
+  const key=day.format(a),endKey=day.format(new Date(b.getTime()-1));
+  let label;
+  if(key!==endKey&&b-a>=20*3600e3){
+   // Multi-day absence (e.g. travel): one line covering the whole span.
+   label="unavailable from "+time.format(a)+" until "+endKey+" "+time.format(b);
+  }else label=b-a>=20*3600e3?"all day":time.format(a)+" to "+time.format(b);
   if(!byDay.has(key))byDay.set(key,[]);
-  byDay.get(key).push(allDay?"all day":time.format(a)+" to "+time.format(b));
+  byDay.get(key).push(label);
  }
  return [...byDay.entries()].slice(0,120).map(([d,t])=>d+": "+t.join(", "));
 }
@@ -135,7 +141,7 @@ async function availability(env){
   ]);
   const lines=busyLines(rows,setting[0]?.value,now);
   const today=new Intl.DateTimeFormat("en-AU",{timeZone:ADL,weekday:"long",day:"numeric",month:"long",year:"numeric"}).format(now);
-  return {today,lines,fresh:!!setting[0]?.value&&now.getTime()-Date.parse(setting[0].value)<=36*3600e3};
+  return {today,lines,fresh:isFresh(setting[0]?.value,now)};
  }catch(_){return null;}
 }
 async function generate(env,persona,messages){

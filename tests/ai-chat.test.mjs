@@ -133,7 +133,7 @@ test("conversation language follows the customer, including email-only messages"
  assert.equal(wantsPrice("đánh giá của khách thế nào"),false);
 });
 
-import {busyLines} from "../functions/api/ai/chat.js";
+import {busyLines,isFresh} from "../functions/api/ai/chat.js";
 test("busy times are shown in Adelaide time and only when the calendar sync is fresh",()=>{
  const now=new Date("2026-12-07T02:00:00Z");
  const rows=[
@@ -146,4 +146,13 @@ test("busy times are shown in Adelaide time and only when the calendar sync is f
  assert.match(lines[1],/20 Dec 2026: all day/);
  assert.deepEqual(busyLines(rows,"2026-12-05T00:00:00Z",now),[],"stale sync means no availability claims");
  assert.deepEqual(busyLines(rows,null,now),[]);
+});
+
+test("multi-day trips read as one span and Postgres sync times parse",()=>{
+ const now=new Date("2026-12-07T03:00:00Z");
+ const lines=busyLines([{starts_at:"2027-01-29T23:45:00Z",ends_at:"2027-02-20T22:20:00Z"}],"2026-12-07 02:48:33.748394+00",now);
+ assert.equal(lines.length,1);
+ assert.match(lines[0],/^Sat,? 30 Jan 2027: unavailable from 10:15\s?am until Sun,? 21 Feb 2027 8:50\s?am$/i);
+ assert.ok(isFresh("2026-12-07 02:48:33.748394+00",now));
+ assert.ok(!isFresh("garbage",now));
 });
