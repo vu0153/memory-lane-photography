@@ -217,6 +217,7 @@ document.addEventListener("DOMContentLoaded", async () => {
   freePortraitTabButton.addEventListener("click", () => switchAdminTab("freePortrait"));
   document.getElementById("aiInboxTabButton").addEventListener("click", () => switchAdminTab("aiInbox"));
   document.getElementById("aiManagerTabButton").addEventListener("click", () => switchAdminTab("aiManager"));
+  document.getElementById("financeTabButton")?.addEventListener("click", () => switchAdminTab("finance"));
 
   bookingsTableBody.addEventListener("change", handleStatusChange);
   bookingsTableBody.addEventListener("click", handleBookingTableClick);
@@ -746,6 +747,7 @@ function switchAdminTab(tabName) {
   const isFreePortrait = tabName === "freePortrait";
   const isAIInbox = tabName === "aiInbox";
   const isAIManager = tabName === "aiManager";
+  const isFinance = tabName === "finance";
 
   bookingsTabButton.classList.toggle("active", isBookings);
   postsTabButton.classList.toggle("active", isPosts);
@@ -758,6 +760,9 @@ function switchAdminTab(tabName) {
   document.getElementById("aiManagerTabButton").classList.toggle("active", isAIManager);
   if (isAIManager && window.memoryLaneAIManager) window.memoryLaneAIManager.refresh();
   if (isAIInbox && window.memoryLaneAIInbox) window.memoryLaneAIInbox.refresh();
+  document.getElementById("financeTabButton")?.classList.toggle("active", isFinance);
+  document.getElementById("aiFinancePanel")?.classList.toggle("active", isFinance);
+  if (isFinance && window.memoryLaneFinance) window.memoryLaneFinance.refresh();
   bookingsPanel.classList.toggle("active", isBookings);
   postsPanel.classList.toggle("active", isPosts);
   galleryPanel.classList.toggle("active", isGallery);
@@ -766,6 +771,10 @@ function switchAdminTab(tabName) {
 }
 
 async function refreshCurrentTab() {
+  if (document.getElementById("aiFinancePanel")?.classList.contains("active")) {
+    if (window.memoryLaneFinance) await window.memoryLaneFinance.refresh();
+    return;
+  }
   if (document.getElementById("aiManagerPanel").classList.contains("active")) {
     if (window.memoryLaneAIManager) await window.memoryLaneAIManager.refresh();
     return;

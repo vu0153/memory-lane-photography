@@ -4,7 +4,7 @@
  */
 (function(){
 "use strict";
-if(!window.memoryLaneIsBranchPreview)return;
+if(!window.memoryLaneAIEnabled)return;
 const panel=document.getElementById("aiFinancePanel");
 if(!panel)return;
 const $=id=>document.getElementById(id);
@@ -27,6 +27,9 @@ async function api(method="GET",payload){
 }
 
 function mountLegacy(){
+ // Preview AI dashboard hides the legacy admin, so the revenue dashboard moves into Finance.
+ // In the production admin the Bookings tab keeps it; Finance shows Felix's part only.
+ if(!window.memoryLaneIsBranchPreview)return;
  const legacy=$("bookingsPanel"),slot=$("finLegacySlot");
  if(legacy&&slot&&legacy.parentElement!==slot){slot.appendChild(legacy);}
  legacy?.classList.add("active");

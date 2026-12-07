@@ -3,23 +3,20 @@
  * Only verified staging admins may view/change policies or interact with the Manager.
  */
 import {loadStudio} from "./reports.js";
-const STAGING_URL="https://livorstsjtixdgksuzou.supabase.co";
+import {aiProject} from "../env-guard.js";
+const projectOf=env=>String(env.SUPABASE_URL||"").replace(/\/$/,"");
 const AGENTS=["customer_service","booking","studio_operations","marketing","finance"];
 const CHANGE_KINDS=["add_department","remove_department","change_process","add_connector","change_ui","other"];
 const POLICY_KEYS=["brand_voice","services","customer_service","booking","studio_operations","marketing","finance"];
 const respond=(data,status=200)=>new Response(JSON.stringify(data),{status,headers:{"Content-Type":"application/json","Cache-Control":"no-store","X-Content-Type-Options":"nosniff"}});
 function configured(env,request){
- const host=new URL(request.url).hostname;
- return host.endsWith(".memory-lane-photography.pages.dev") &&
-   host!=="memory-lane-photography.pages.dev" &&
-   env.SUPABASE_URL?.replace(/\/$/,"")===STAGING_URL &&
-   !!env.SUPABASE_PUBLISHABLE_KEY && !!env.SUPABASE_SECRET_KEY;
+ return !!aiProject(env,request)&&!!env.SUPABASE_PUBLISHABLE_KEY&&!!env.SUPABASE_SECRET_KEY;
 }
 function sameOrigin(request){
  return request.headers.get("Origin")===new URL(request.url).origin;
 }
 async function database(env,table,{method="GET",query="",body,prefer="return=representation"}={}){
- const r=await fetch(STAGING_URL+"/rest/v1/"+table+query,{
+ const r=await fetch(projectOf(env)+"/rest/v1/"+table+query,{
   method,headers:{"apikey":env.SUPABASE_SECRET_KEY,"Content-Type":"application/json","Prefer":prefer},
   body:body===undefined?undefined:JSON.stringify(body)
  });
@@ -29,7 +26,7 @@ async function database(env,table,{method="GET",query="",body,prefer="return=rep
 async function authorize(env,request){
  const match=(request.headers.get("Authorization")||"").match(/^Bearer\s+(\S+)$/i);
  if(!match)return null;
- const r=await fetch(STAGING_URL+"/auth/v1/user",{
+ const r=await fetch(projectOf(env)+"/auth/v1/user",{
   headers:{"apikey":env.SUPABASE_PUBLISHABLE_KEY,"Authorization":"Bearer "+match[1]}
  });
  if(!r.ok)return null;

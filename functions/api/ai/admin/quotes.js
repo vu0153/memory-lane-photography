@@ -5,11 +5,8 @@
  * reopen: approved -> reviewing (edits require approving again). cancel: any open state.
  */
 const json=(v,s=200)=>new Response(JSON.stringify(v),{status:s,headers:{"Content-Type":"application/json","Cache-Control":"no-store","X-Content-Type-Options":"nosniff"}});
-const configured=(env,request)=>{const host=new URL(request.url).hostname;
- return host.endsWith(".memory-lane-photography.pages.dev") && host!=="memory-lane-photography.pages.dev" &&
- env.SUPABASE_URL?.replace(/\/$/,"")==="https://livorstsjtixdgksuzou.supabase.co" &&
- !!env.SUPABASE_SECRET_KEY&&!!env.SUPABASE_PUBLISHABLE_KEY;
-};
+import {aiProject} from "../env-guard.js";
+const configured=(env,request)=>!!aiProject(env,request)&&!!env.SUPABASE_SECRET_KEY&&!!env.SUPABASE_PUBLISHABLE_KEY;
 async function adminUser(request,env){
  const h=request.headers.get("Authorization")||"";
  const m=h.match(/^Bearer\s+(.+)$/i);if(!m)return null;

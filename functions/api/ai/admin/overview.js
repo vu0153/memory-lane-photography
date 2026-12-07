@@ -1,15 +1,10 @@
 /* Private AI dashboard overview. Reads staging only, no model calls or synthetic metrics. */
-const PROJECT="https://livorstsjtixdgksuzou.supabase.co";
+import {aiProject} from "../env-guard.js";
+const projectOf=env=>String(env.SUPABASE_URL||"").replace(/\/$/,"");
 const reply=(value,status=200)=>new Response(JSON.stringify(value),{status,headers:{"Content-Type":"application/json; charset=utf-8","Cache-Control":"no-store","X-Content-Type-Options":"nosniff"}});
-const preview=(request,env)=>{
- const host=new URL(request.url).hostname;
- return host.endsWith(".memory-lane-photography.pages.dev") &&
-  host!=="memory-lane-photography.pages.dev" &&
-  env.SUPABASE_URL?.replace(/\/$/,"")===PROJECT &&
-  !!env.SUPABASE_SECRET_KEY && !!env.SUPABASE_PUBLISHABLE_KEY;
-};
+const preview=(request,env)=>!!aiProject(env,request)&&!!env.SUPABASE_SECRET_KEY&&!!env.SUPABASE_PUBLISHABLE_KEY;
 async function records(env,table,params="",method="GET",body){
- const r=await fetch(PROJECT+"/rest/v1/"+table+params,{
+ const r=await fetch(projectOf(env)+"/rest/v1/"+table+params,{
   method,headers:{"apikey":env.SUPABASE_SECRET_KEY,"Content-Type":"application/json","Prefer":"return=representation"},
   body:body===undefined?undefined:JSON.stringify(body)
  });
@@ -19,7 +14,7 @@ async function records(env,table,params="",method="GET",body){
 async function admin(env,request){
  const token=(request.headers.get("Authorization")||"").match(/^Bearer\s+(\S+)$/i)?.[1];
  if(!token)return null;
- const r=await fetch(PROJECT+"/auth/v1/user",{headers:{
+ const r=await fetch(projectOf(env)+"/auth/v1/user",{headers:{
   apikey:env.SUPABASE_PUBLISHABLE_KEY,Authorization:"Bearer "+token}});
  if(!r.ok)return null;
  const user=await r.json();

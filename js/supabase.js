@@ -5,6 +5,9 @@
 const memoryLaneIsBranchPreview = window.location.hostname.endsWith(".memory-lane-photography.pages.dev") &&
   window.location.hostname !== "memory-lane-photography.pages.dev";
 window.memoryLaneIsBranchPreview = memoryLaneIsBranchPreview;
+// AI features (chat, AI Inbox, AI Manager, Finance) may run here; the server still decides (env-guard.js).
+window.memoryLaneAIEnabled = memoryLaneIsBranchPreview ||
+  ["memorylaneadelaide.com", "www.memorylaneadelaide.com", "memory-lane-photography.pages.dev"].includes(window.location.hostname);
 const supabaseUrl = memoryLaneIsBranchPreview
   ? "https://livorstsjtixdgksuzou.supabase.co"
   : "https://dwqnbzugacobmmjbcswr.supabase.co";

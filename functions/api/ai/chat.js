@@ -1,3 +1,4 @@
+import {aiProject} from "./env-guard.js";
 /* Cloudflare Pages Function: private AI chat API.
  * Fails closed until AI_CHAT_ENABLED=true and all preview secrets are configured.
  * Browser never receives Supabase service role or OpenAI API keys.
@@ -35,9 +36,7 @@ const langOf=userTexts=>{
  return "en";
 };
 const json=(value,status=200)=>new Response(JSON.stringify(value),{status,headers:{"Content-Type":"application/json; charset=utf-8","Cache-Control":"no-store","X-Content-Type-Options":"nosniff"}});
-const stagingHost=request=>{const host=new URL(request.url).hostname;return host.endsWith(".memory-lane-photography.pages.dev") && host!=="memory-lane-photography.pages.dev";};
-const ready=(env,request)=>stagingHost(request) &&
- env.SUPABASE_URL?.replace(/\/$/,"")==="https://livorstsjtixdgksuzou.supabase.co" &&
+const ready=(env,request)=>!!aiProject(env,request) &&
  env.AI_CHAT_ENABLED==="true" && !!env.OPENAI_API_KEY &&
  !!env.SUPABASE_URL && !!env.SUPABASE_SECRET_KEY &&
  !!env.TURNSTILE_SECRET_KEY && !!env.AI_CHAT_TURNSTILE_SITE_KEY;

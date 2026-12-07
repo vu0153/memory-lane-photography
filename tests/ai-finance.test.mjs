@@ -51,6 +51,9 @@ test("payment validation",()=>{
  assert.ok(validatePayment({...ok,paid_on:"2026-12-08"},"2026-12-07"));
  assert.ok(validatePayment({...ok,kind:"tip"},"2026-12-07"));
  assert.ok(validatePayment({...ok,source:"invoice"},"2026-12-07"));
+ assert.equal(validatePayment({...ok,source_id:42},"2026-12-07"),null,"production bookings have numeric ids");
+ assert.ok(validatePayment({...ok,source:"ai_quote",source_id:"42"},"2026-12-07"),"AI quotes always use uuids");
+ assert.ok(validatePayment({...ok,source_id:"1; drop table"},"2026-12-07"));
 });
 
 test("Felix reports live once finance is in preview",()=>{

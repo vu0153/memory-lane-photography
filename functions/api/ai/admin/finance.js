@@ -4,18 +4,13 @@
  *         or remove a mistaken entry {action:"void", id}.
  * Money is never changed on bookings or quotes here; payments are a separate ledger.
  */
-const PROJECT="https://livorstsjtixdgksuzou.supabase.co";
+import {aiProject} from "../env-guard.js";
+const projectOf=env=>String(env.SUPABASE_URL||"").replace(/\/$/,"");
 const reply=(value,status=200)=>new Response(JSON.stringify(value),{status,headers:{"Content-Type":"application/json; charset=utf-8","Cache-Control":"no-store","X-Content-Type-Options":"nosniff"}});
 const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
-const preview=(request,env)=>{
- const host=new URL(request.url).hostname;
- return host.endsWith(".memory-lane-photography.pages.dev") &&
-  host!=="memory-lane-photography.pages.dev" &&
-  env.SUPABASE_URL?.replace(/\/$/,"")===PROJECT &&
-  !!env.SUPABASE_SECRET_KEY && !!env.SUPABASE_PUBLISHABLE_KEY;
-};
+const preview=(request,env)=>!!aiProject(env,request)&&!!env.SUPABASE_SECRET_KEY&&!!env.SUPABASE_PUBLISHABLE_KEY;
 async function records(env,table,params="",method="GET",body){
- const r=await fetch(PROJECT+"/rest/v1/"+table+params,{
+ const r=await fetch(projectOf(env)+"/rest/v1/"+table+params,{
   method,headers:{"apikey":env.SUPABASE_SECRET_KEY,"Content-Type":"application/json","Prefer":"return=representation"},
   body:body===undefined?undefined:JSON.stringify(body)
  });
@@ -25,7 +20,7 @@ async function records(env,table,params="",method="GET",body){
 async function admin(env,request){
  const token=(request.headers.get("Authorization")||"").match(/^Bearer\s+(\S+)$/i)?.[1];
  if(!token)return null;
- const r=await fetch(PROJECT+"/auth/v1/user",{headers:{apikey:env.SUPABASE_PUBLISHABLE_KEY,Authorization:"Bearer "+token}});
+ const r=await fetch(projectOf(env)+"/auth/v1/user",{headers:{apikey:env.SUPABASE_PUBLISHABLE_KEY,Authorization:"Bearer "+token}});
  if(!r.ok)return null;
  const user=await r.json();
  if(!uuid.test(user?.id||""))return null;
@@ -132,7 +127,9 @@ export async function onRequestGet({request,env}){
 
 export function validatePayment(b,today=adelaideToday()){
  if(!["booking","ai_quote"].includes(b.source))return "Choose a job.";
- if(!uuid.test(b.source_id||""))return "Choose a job.";
+ // Production bookings use numeric ids, staging bookings and AI quotes use uuids.
+ const sid=String(b.source_id??"");
+ if(!(uuid.test(sid)||(b.source==="booking"&&/^\d{1,18}$/.test(sid))))return "Choose a job.";
  if(!KINDS.includes(b.kind))return "Choose a payment type.";
  const amount=Number(b.amount);
  if(!Number.isFinite(amount)||amount<=0||amount>100000||Math.round(amount*100)!==amount*100)return "Enter an amount like 150 or 150.50.";
@@ -159,9 +156,9 @@ export async function onRequestPost({request,env}){
   const problem=validatePayment(b);
   if(problem)return reply({error:problem},400);
   const table=b.source==="booking"?"bookings":"ai_quote_requests";
-  const exists=await records(env,table,"?select=id&id=eq."+encodeURIComponent(b.source_id)+"&limit=1");
+  const exists=await records(env,table,"?select=id&id=eq."+encodeURIComponent(String(b.source_id))+"&limit=1");
   if(!exists.length)return reply({error:"That job no longer exists. Refresh."},404);
-  const rows=await records(env,"finance_payments","","POST",{source:b.source,source_id:b.source_id,kind:b.kind,amount_aud:Number(b.amount),
+  const rows=await records(env,"finance_payments","","POST",{source:b.source,source_id:String(b.source_id),kind:b.kind,amount_aud:Number(b.amount),
    paid_on:isoDate(b.paid_on),method:b.method||"bank_transfer",note:String(b.note||"").trim()||null,created_by:user.id});
   return reply({payment:rows[0]},201);
  }catch(_){return reply({error:"Unable to save the payment"},503);}
