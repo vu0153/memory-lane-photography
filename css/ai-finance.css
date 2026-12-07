@@ -1,0 +1,59 @@
+/* Finance & Reports (Felix) inside the AI dashboard. */
+#aiFinancePanel .fin-head{display:flex;align-items:center;gap:14px;margin-bottom:14px}
+#aiFinancePanel .fin-head > div{flex:1;min-width:0}
+#aiFinancePanel .fin-head h2{margin:0 0 2px;font-size:1.25rem}
+#aiFinancePanel .fin-head p{margin:0;font-size:.9rem}
+.fin-avatar{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;background:#d4a017;color:#fff;font-weight:700;font-size:1.1rem;flex:none}
+.fin-message{margin:0 0 12px;padding:9px 12px;border-radius:10px;background:#eef7ef;color:#25603a;font-size:.9rem}
+.fin-message.is-error{background:#fdf0ee;color:#8b3a2f}
+.fin-cards{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:14px}
+.fin-card{border:1px solid #e2e9f5;border-radius:14px;padding:13px 14px;background:#fbfcff;display:flex;flex-direction:column;gap:3px}
+.fin-card.is-warn{border-color:#f0d58a;background:#fffaeb}
+.fin-card-label{font-size:.78rem;text-transform:uppercase;letter-spacing:.04em;color:#61748c}
+.fin-card-value{font-size:1.35rem;color:#16335b;font-variant-numeric:tabular-nums}
+.fin-card-note{font-size:.8rem;color:#7a8aa0}
+.fin-report{margin-bottom:16px}
+.fin-speech{background:#fff8e1;border:1px solid #f3e2a9;border-radius:14px;padding:11px 14px}
+.fin-speech p{margin:3px 0;color:#4b3b0e !important;font-size:.92rem}
+.fin-alerts{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:6px}
+.fin-alerts li{padding:8px 12px;border-radius:10px;background:#fdf0ee;color:#8b3a2f;font-size:.88rem}
+.fin-block{border:1px solid #e2e9f5;border-radius:14px;padding:12px 14px;margin-bottom:16px;background:#fff}
+.fin-block-head{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:8px}
+.fin-block h3{margin:0;font-size:1rem;color:#16335b;display:inline}
+details.fin-block summary{cursor:pointer}
+.fin-toggle{font-size:.85rem;color:#536981;display:flex;align-items:center;gap:6px}
+.fin-table-wrap{overflow-x:auto}
+.fin-table{width:100%;border-collapse:collapse;font-size:.9rem}
+.fin-table th{text-align:left;font-weight:600;color:#61748c;font-size:.78rem;text-transform:uppercase;letter-spacing:.03em;padding:8px 8px;border-bottom:1px solid #e2e9f5}
+.fin-table td{padding:9px 8px;border-bottom:1px solid #f0f3f9;vertical-align:middle;color:#22344d}
+.fin-table small{color:#7a8aa0}
+.fin-job-name{font-weight:600}
+.fin-num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.fin-table th:nth-child(3),.fin-table th:nth-child(4),.fin-table th:nth-child(5){text-align:right}
+#finHistoryBox .fin-table th:nth-child(3),#finHistoryBox .fin-table th:nth-child(4){text-align:left}
+#finHistoryBox .fin-table th:nth-child(5){text-align:right}
+.fin-num.is-owing{color:#a3402f;font-weight:600}
+.fin-num.is-clear{color:#2f7a4b}
+.fin-link{background:none;border:0;color:#8b3a2f;text-decoration:underline;cursor:pointer;font:inherit;font-size:.85rem;padding:4px}
+.fin-pay-form{margin-top:12px;padding:12px;border-radius:12px;background:#f6f8fc;transform-origin:top;animation:finIn 220ms cubic-bezier(.215,.61,.355,1)}
+.fin-pay-form h4{margin:0 0 10px;color:#16335b}
+.fin-pay-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.fin-pay-grid label{display:flex;flex-direction:column;gap:4px;font-size:.82rem;color:#536981}
+.fin-pay-grid .fin-wide{grid-column:1/-1}
+.fin-pay-grid input,.fin-pay-grid select{padding:8px 10px;border:1px solid #d5deeb;border-radius:9px;font:inherit;font-size:.92rem;background:#fff;min-height:40px}
+.fin-pay-actions{display:flex;gap:8px;margin-top:10px}
+.fin-error{margin:8px 0 0;color:#8b3a2f;font-size:.88rem}
+.fin-legacy{margin-top:8px}
+.fin-legacy #bookingsPanel{display:block}
+.booking-row-ai{background:#f8fbff}
+.status-badge.ai-status{display:inline-block;padding:4px 10px;border-radius:999px;background:#e8effa;color:#24467a;font-size:.82rem;white-space:nowrap}
+@keyframes finIn{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}
+@media (max-width:860px){
+ .fin-cards{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .fin-pay-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media (max-width:480px){
+ .fin-card-value{font-size:1.1rem}
+ .fin-pay-grid{grid-template-columns:1fr}
+}
+@media (prefers-reduced-motion:reduce){.fin-pay-form{animation:none}}

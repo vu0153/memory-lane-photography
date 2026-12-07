@@ -1,0 +1,6 @@
+-- STAGING ONLY (livorstsjtixdgksuzou). Applied as migration add_department_reports_and_change_requests on 2026-12-06.
+-- ai_department_reports(agent_slug, summary, data, created_at): written by department agents, latest shown in Studio HQ.
+-- ai_change_requests(title, description, kind, proposed_by manager|owner, status proposed|approved|rejected|in_progress|done|failed,
+--   decided_by, result, commit_sha): Manager proposes, owner approves, executor task builds on the feature branch.
+-- ai_agent_registry: booking -> preview.
+-- Both tables: RLS on, no anon/authenticated grants, backend (service_role) only.
