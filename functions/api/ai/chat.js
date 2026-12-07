@@ -132,7 +132,71 @@ export function busyLines(rows,syncedAt,now=new Date()){
  }
  return [...byDay.entries()].slice(0,120).map(([d,t])=>d+": "+t.join(", "));
 }
-async function availability(env){
+// Deterministic date check: the model is bad at "is 10 Feb inside 30 Jan to 21 Feb", so the code decides
+// and hands the model plain facts. Dates are read day-first (Australian and Vietnamese habit).
+const MONTHS={jan:1,feb:2,mar:3,apr:4,may:5,jun:6,jul:7,aug:8,sep:9,oct:10,nov:11,dec:12};
+function adlOffsetMin(utcMs){
+ const p=Object.fromEntries(new Intl.DateTimeFormat("en-US",{timeZone:ADL,hourCycle:"h23",year:"numeric",month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit"})
+  .formatToParts(new Date(utcMs)).map(x=>[x.type,x.value]));
+ return Math.round((Date.UTC(+p.year,+p.month-1,+p.day,+p.hour,+p.minute)-utcMs)/60000);
+}
+const adlMidnight=(y,m,d)=>{const guess=Date.UTC(y,m-1,d);return guess-adlOffsetMin(guess+12*3600e3)*60000;};
+export function mentionedDates(text,now=new Date()){
+ const t=String(text||"").toLowerCase();
+ const found=[];
+ const add=(d,m,y)=>{
+  if(!(m>=1&&m<=12&&d>=1&&d<=31))return;
+  const todayParts=new Intl.DateTimeFormat("en-CA",{timeZone:ADL}).format(now).split("-").map(Number);
+  let year=y?(y<100?2000+y:y):todayParts[0];
+  if(!y&&(m<todayParts[1]||(m===todayParts[1]&&d<todayParts[2])))year++;
+  const probe=new Date(Date.UTC(year,m-1,d));
+  if(probe.getUTCMonth()!==m-1)return;
+  const key=`${year}-${String(m).padStart(2,"0")}-${String(d).padStart(2,"0")}`;
+  if(!found.includes(key))found.push(key);
+ };
+ for(const x of t.matchAll(/\b(\d{4})-(\d{1,2})-(\d{1,2})\b/g))add(+x[3],+x[2],+x[1]);
+ for(const x of t.matchAll(/(?<![\d.\/-])(\d{1,2})\/(\d{1,2})(?:\/(\d{2,4}))?(?![\d.])/g))add(+x[1],+x[2],x[3]?+x[3]:0);
+ for(const x of t.matchAll(/(?<![\d.])(\d{1,2})[.-](\d{1,2})[.-](\d{4})(?![\d])/g))add(+x[1],+x[2],+x[3]);
+ for(const x of t.matchAll(/ngày\s*(\d{1,2})\s*tháng\s*(\d{1,2})(?:\s*(?:năm\s*)?(\d{4}))?/g))add(+x[1],+x[2],x[3]?+x[3]:0);
+ for(const x of t.matchAll(/\b(\d{1,2})(?:st|nd|rd|th)?\s+(?:of\s+)?(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?(?:\s+(\d{4}))?/g))add(+x[1],MONTHS[x[2]],x[3]?+x[3]:0);
+ for(const x of t.matchAll(/\b(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?\s+(\d{1,2})(?:st|nd|rd|th)?\b(?:,?\s+(\d{4}))?/g))add(+x[2],MONTHS[x[1]],x[3]?+x[3]:0);
+ return found.slice(0,4);
+}
+const BUFFER=30*60000,DAY_FROM=7,DAY_TO=21; // shoots happen 7am to 9pm
+export function dayStatus(iso,blocks){
+ const [y,m,d]=iso.split("-").map(Number);
+ const start=adlMidnight(y,m,d),from=start+DAY_FROM*3600e3,to=start+DAY_TO*3600e3;
+ const busy=blocks.map(b=>[Date.parse(b.starts_at)-BUFFER,Date.parse(b.ends_at)+BUFFER]).filter(([a,b])=>b>from&&a<to)
+  .map(([a,b])=>[Math.max(a,from),Math.min(b,to)]).sort((p,q)=>p[0]-q[0]);
+ if(!busy.length)return {state:"free"};
+ let cursor=from,free=[];
+ for(const [a,b] of busy){if(a>cursor)free.push([cursor,a]);cursor=Math.max(cursor,b);}
+ if(cursor<to)free.push([cursor,to]);
+ free=free.filter(([a,b])=>b-a>=90*60000);
+ if(!free.length)return {state:"unavailable"};
+ const time=new Intl.DateTimeFormat("en-AU",{timeZone:ADL,hour:"numeric",minute:"2-digit",hour12:true});
+ return {state:"partly",free:free.map(([a,b])=>time.format(a)+" to "+time.format(b))};
+}
+export function dateFacts(text,blocks,now=new Date()){
+ const label=iso=>{const [y,m,d]=iso.split("-").map(Number);return new Intl.DateTimeFormat("en-AU",{timeZone:"UTC",weekday:"long",day:"numeric",month:"long",year:"numeric"}).format(new Date(Date.UTC(y,m-1,d)));};
+ const todayIso=new Intl.DateTimeFormat("en-CA",{timeZone:ADL}).format(now);
+ const near=iso=>{
+  const out=[];const [y,m,d]=iso.split("-").map(Number);
+  for(let i=1;i<=45&&out.length<2;i++)for(const sign of [1,-1]){
+   const x=new Date(Date.UTC(y,m-1,d+sign*i)).toISOString().slice(0,10);
+   if(x>todayIso&&dayStatus(x,blocks).state==="free"&&!out.includes(x)&&out.length<2)out.push(x);
+  }
+  return out.sort().map(label);
+ };
+ return mentionedDates(text,now).map(iso=>{
+  if(iso<=todayIso)return `${label(iso)}: in the past or today, ask for a future date.`;
+  const st=dayStatus(iso,blocks);
+  if(st.state==="free")return `${label(iso)}: FREE (nothing in Ricky's calendar).`;
+  if(st.state==="partly")return `${label(iso)}: PARTLY BOOKED. Free only ${st.free.join(" and ")}.`;
+  return `${label(iso)}: NOT AVAILABLE (Ricky is booked or away all day). Nearest free days: ${near(iso).join("; ")||"ask for another date"}.`;
+ });
+}
+async function availability(env,latest=""){
  try{
   const now=new Date(),until=new Date(now.getTime()+120*864e5);
   const [rows,setting]=await Promise.all([
@@ -140,19 +204,21 @@ async function availability(env){
    db(env,"ai_studio_settings",{filters:"?select=value&key=eq.calendar_busy_synced_at&limit=1"})
   ]);
   const lines=busyLines(rows,setting[0]?.value,now);
+  const facts=isFresh(setting[0]?.value,now)?dateFacts(latest,rows,now):[];
   const today=new Intl.DateTimeFormat("en-AU",{timeZone:ADL,weekday:"long",day:"numeric",month:"long",year:"numeric"}).format(now);
-  return {today,lines,fresh:isFresh(setting[0]?.value,now)};
+  return {today,lines,facts,fresh:isFresh(setting[0]?.value,now)};
  }catch(_){return null;}
 }
 async function generate(env,persona,messages){
  // Load owner-published knowledge on every new response. Historic chats stay unchanged.
  const [policyRows,avail]=await Promise.all([db(env,"ai_policy_versions",{
   filters:"?select=policy_key,body&state=eq.active&policy_key=in.(brand_voice,services,customer_service,booking)&order=policy_key.asc&limit=10"
- }),availability(env)]);
+ }),availability(env,messages.filter(m=>m.role==="user").slice(-2).map(m=>m.body).join("\n"))]);
  const calendar=avail&&avail.fresh?[
   "Today in Adelaide is "+avail.today+".",
   "Ricky's calendar availability (busy times, Adelaide time) for the next 4 months follows. Any time not listed is currently free.",
   ...(avail.lines.length?avail.lines:["No busy times."]),
+  ...(avail.facts.length?["CHECKED RESULT for the dates the customer just mentioned (computed by the booking system; always follow these, never your own reading of the list above):",...avail.facts]:[]),
   "When the customer names a date (and time if known), check it against the busy times, allowing 30 minutes before and after each busy block for travel.",
   "If it clashes: tell them kindly that Ricky already has a booking then, and suggest a nearby free day or time. If only a date is given and that day has busy times, say which part of the day is free.",
   "If it is free: say it currently looks free and Ricky will confirm the date with the quote. Never say a date is booked, held or confirmed.",

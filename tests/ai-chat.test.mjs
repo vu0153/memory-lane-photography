@@ -156,3 +156,20 @@ test("multi-day trips read as one span and Postgres sync times parse",()=>{
  assert.ok(isFresh("2026-12-07 02:48:33.748394+00",now));
  assert.ok(!isFresh("garbage",now));
 });
+
+import {mentionedDates,dateFacts} from "../functions/api/ai/chat.js";
+test("dates the customer mentions are checked by code, not by the model",()=>{
+ const now=new Date("2026-12-07T12:00:00Z");
+ assert.deepEqual(mentionedDates("Mình muốn chụp ngày 10/2 được không?",now),["2027-02-10"]);
+ assert.deepEqual(mentionedDates("còn 15/12 thì sao",now),["2026-12-15"]);
+ assert.deepEqual(mentionedDates("ngày 3 tháng 1 nhé",now),["2027-01-03"]);
+ assert.deepEqual(mentionedDates("How about 14th Feb or March 2nd 2027?",now),["2027-02-14","2027-03-02"]);
+ assert.deepEqual(mentionedDates("1.5 hours, 25 photos",now),[],"1.5 is not a date");
+ const trip=[{starts_at:"2027-01-29T23:45:00Z",ends_at:"2027-02-20T22:20:00Z"}];
+ const f=dateFacts("Mình muốn chụp ngày 10/2 được không?",trip,now);
+ assert.match(f[0],/Wednesday,? 10 February 2027: NOT AVAILABLE/);
+ assert.match(f[0],/Nearest free days: .*(28 January|21 February|22 February)/);
+ assert.match(dateFacts("15/12?",trip,now)[0],/15 December 2026: FREE/);
+ assert.match(dateFacts("30/1",trip,now)[0],/30 January 2027: PARTLY BOOKED\. Free only 7:00\s?am to 9:45\s?am/i);
+ assert.match(dateFacts("21/2",trip,now)[0],/21 February 2027: PARTLY BOOKED\. Free only 9:20\s?am to 9:00\s?pm/i);
+});
