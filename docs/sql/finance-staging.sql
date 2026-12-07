@@ -61,3 +61,21 @@ alter table public.finance_payments enable row level security;
 revoke all on public.finance_payments from anon, authenticated;
 
 update public.ai_agent_registry set launch_state = 'preview' where slug = 'finance';
+
+-- Fix (7 Dec audit): authenticated has no SELECT on admin_users, so policies call a definer function.
+create schema if not exists private;
+revoke all on schema private from public, anon;
+grant usage on schema private to authenticated;
+create or replace function private.is_admin() returns boolean
+language sql stable security definer set search_path = '' as $$
+  select exists (select 1 from public.admin_users a where a.user_id = (select auth.uid()));
+$$;
+revoke all on function private.is_admin() from public, anon;
+grant execute on function private.is_admin() to authenticated;
+drop policy if exists "Admins read bookings" on public.bookings;
+create policy "Admins read bookings" on public.bookings for select to authenticated using ((select private.is_admin()));
+drop policy if exists "Admins update bookings" on public.bookings;
+create policy "Admins update bookings" on public.bookings for update to authenticated
+  using ((select private.is_admin())) with check ((select private.is_admin()));
+drop policy if exists "Admins delete bookings" on public.bookings;
+create policy "Admins delete bookings" on public.bookings for delete to authenticated using ((select private.is_admin()));

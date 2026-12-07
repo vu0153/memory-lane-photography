@@ -2,6 +2,7 @@
  * The Manager proposes tasks but does not execute them or send messages to clients.
  * Only verified staging admins may view/change policies or interact with the Manager.
  */
+import {loadStudio} from "./reports.js";
 const STAGING_URL="https://livorstsjtixdgksuzou.supabase.co";
 const AGENTS=["customer_service","booking","studio_operations","marketing","finance"];
 const CHANGE_KINDS=["add_department","remove_department","change_process","add_connector","change_ui","other"];
@@ -41,7 +42,7 @@ async function dashboard(env,user){
  const [agents,policies,tasks,recent,profiles]=await Promise.all([
   database(env,"ai_agent_registry",{query:"?select=slug,display_name,purpose,launch_state&order=slug.asc"}),
   database(env,"ai_policy_versions",{query:"?select=id,policy_key,version,title,body,published_at&state=eq.active&order=policy_key.asc"}),
-  database(env,"ai_manager_tasks",{query:"?select=id,agent_slug,title,instructions,status,created_at&requested_by=eq."+encodeURIComponent(user.id)+"&order=created_at.desc&limit=25"}),
+  database(env,"ai_manager_tasks",{query:"?select=id,agent_slug,title,instructions,status,result,created_at&status=neq.cancelled&order=created_at.desc&limit=25"}),
   database(env,"ai_manager_messages",{query:"?select=role,body,created_at&user_id=eq."+encodeURIComponent(user.id)+"&order=created_at.desc,id.desc&limit=25"}),
   database(env,"ai_admin_profiles",{query:"?select=display_name,locale&user_id=eq."+encodeURIComponent(user.id)+"&limit=1"})
  ]);
@@ -59,11 +60,22 @@ async function claimManagerBudget(env,userId){
  });
  return result===true;
 }
-async function askManager(env,message,messages,policies,tasks,profile){
+// Compact, factual briefing from every department (no customer emails or phone numbers).
+export function briefing(studio){
+ const out={};
+ for(const [slug,r] of Object.entries(studio.reports||{}))
+  out[slug]={head:r.head,state:r.state,report:r.lines,alerts:r.alerts||[],
+   upcoming:(r.upcoming||[]).map(u=>[u.ref,u.name,u.date,u.note].filter(Boolean).join(" · ")),
+   tasks:(r.tasks||[]).map(x=>x.title+" ["+x.status+"]"+(x.result?": "+x.result:""))};
+ return out;
+}
+async function askManager(env,message,messages,policies,tasks,profile,studio={reports:{}}){
  const hardRules=[
  "You are the Memory Lane Photo Studio AI Manager, the single internal point of contact for the studio owner.",
  "The signed-in owner is "+profile.display_name+". Their preferred language is "+(profile.locale==="vi-VN"?"Vietnamese (vi-VN)":"Australian English (en-AU)")+". Respond in this language unless the owner explicitly requests otherwise.",
- "You COORDINATE and PLAN. Customer Service (website chat, quotes) and Booking & Scheduling (calendar checks, automatic quote follow-up and booking confirmations) run in Preview. Studio Operations, Marketing and Finance are planned. Proposed tasks are not executed automatically.",
+ "You COORDINATE and PLAN. Departments running now: "+(Object.entries(studio.reports||{}).filter(([k,r])=>k!=="manager"&&r.state!=="planned").map(([,r])=>r.head).join(", ")||"none")+". Sophie = Customer Service (website chat, website form enquiries, quotes, automatic quote follow-up). Ben = Booking & Scheduling (calendar checks twice a day, upcoming sessions). Felix = Finance (payments, balances, deposits). Oscar (Studio Operations) and Mia (Marketing) are planned only.",
+ "The department briefing in the reference data is today's real data. Use it to answer questions about how the studio is going, and say when something is not in it. Never invent numbers.",
+ "How tasks work: a task you propose waits for the owner's approval in the AI Manager panel. An approved task is carried out by that department's worker within its own rules: it can read studio data, check the calendar, prepare a Gmail DRAFT for the owner to send, or report findings. It cannot send customer emails, change prices, edit calendars or change code. Results come back into the briefing (tasks with their result). Use a change request instead when the work means changing the system itself.",
  "You may also propose ARCHITECTURE CHANGE REQUESTS to the operating system itself: add or remove a department, change a process, add a connector, change the dashboard. Propose one when the owner asks for a change or when it clearly helps the business. Each request is only a proposal: the owner approves it on the dashboard, then an implementation agent builds it on the staging branch with tests and reports back. Never say a change is done.",
  "State clearly that every task you assign is a PROPOSAL awaiting implementation or owner review, never claim the work was completed.",
  "A customer quote cannot be given in live chat. Customer Service must gather details; any price or outgoing quote needs studio owner review and email approval.",
@@ -75,7 +87,8 @@ async function askManager(env,message,messages,policies,tasks,profile){
  ].join("\n");
  const context=JSON.stringify({
   studioPolicies:policies.map(x=>({key:x.policy_key,version:x.version,body:x.body.slice(0,3000)})),
-  recentTasks:tasks.slice(0,10).map(x=>({agent:x.agent_slug,title:x.title,status:x.status}))
+  recentTasks:tasks.slice(0,10).map(x=>({agent:x.agent_slug,title:x.title,status:x.status,result:x.result||null})),
+  departmentBriefing:briefing(studio)
  });
  const schema={type:"object",additionalProperties:false,properties:{
   reply:{type:"string"},
@@ -96,7 +109,7 @@ async function askManager(env,message,messages,policies,tasks,profile){
   input:[...messages.slice(-12).map(x=>({role:x.role==="manager"?"assistant":"user",content:x.body})),
          {role:"user",content:message}],
   text:{format:{type:"json_schema",name:"memory_lane_manager_plan",strict:true,schema}},
-  max_output_tokens:750,store:false
+  max_output_tokens:900,store:false
  };
  const r=await fetch("https://api.openai.com/v1/responses",{
   method:"POST",headers:{"Authorization":"Bearer "+env.OPENAI_API_KEY,"Content-Type":"application/json"},
@@ -151,6 +164,14 @@ export async function onRequestPost({request,env}){
    }});
    return respond({published:true,id:ids});
   }
+  if(body.action==="task"){
+   // Owner decision on a proposed task. Approved tasks are picked up by the department worker run.
+   if(!/^[0-9a-f-]{36}$/i.test(body.id||"")||!["approve","cancel"].includes(body.decision))return respond({error:"Invalid task decision"},400);
+   const rows=await database(env,"ai_manager_tasks",{method:"PATCH",query:"?id=eq."+encodeURIComponent(body.id)+"&status=eq.proposed",
+    body:{status:body.decision==="approve"?"approved":"cancelled",decided_at:new Date().toISOString()}});
+   if(!rows.length)return respond({error:"Already decided. Refresh."},409);
+   return respond({task:{id:rows[0].id,status:rows[0].status}});
+  }
   if(body.action!=="message"||typeof body.message!=="string"||
      body.message.trim().length<1||body.message.length>1500)
    return respond({error:"Invalid Manager request"},400);
@@ -158,8 +179,8 @@ export async function onRequestPost({request,env}){
    return respond({error:"AI Manager is not enabled yet. Policies can still be reviewed."},503);
   if(!await claimManagerBudget(env,user.id))
     return respond({error:"Manager message limit reached. Please try later."},429);
-  const state=await dashboard(env,user);
-  const result=await askManager(env,body.message.trim(),state.messages,state.policies,state.tasks,state.profile);
+  const [state,studio]=await Promise.all([dashboard(env,user),loadStudio(env,user.id).catch(()=>({reports:{}}))]);
+  const result=await askManager(env,body.message.trim(),state.messages,state.policies,state.tasks,state.profile,studio);
   // Stage 1: task delegation is a plan only. No tasks are executed automatically.
   await database(env,"ai_manager_messages",{method:"POST",body:{user_id:user.id,role:"owner",body:body.message.trim()}});
   await database(env,"ai_manager_messages",{method:"POST",body:{user_id:user.id,role:"manager",body:result.reply}});

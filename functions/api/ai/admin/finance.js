@@ -73,6 +73,7 @@ export function mapAiQuote(q,today=adelaideToday()){
 export function buildFinance({bookings=[],aiQuotes=[],payments=[],today=adelaideToday(),locale="en-AU"}){
  const vi=locale==="vi-VN",t=(en,v)=>vi?v:en;
  const aud=n=>"A$"+money(n).toLocaleString("en-AU",{minimumFractionDigits:0,maximumFractionDigits:2});
+ const day=d=>new Date(d+"T00:00:00Z").toLocaleDateString(vi?"vi-VN":"en-AU",{day:"numeric",month:"short",timeZone:"UTC"});
  const aiRows=aiQuotes.map(q=>mapAiQuote(q,today));
  const rows=[...bookings.map(b=>({...b,source:"booking",source_id:b.id,quoted_price:b.quoted_price===null?null:money(b.quoted_price)})),...aiRows];
  const paidBy=new Map();
@@ -103,7 +104,7 @@ export function buildFinance({bookings=[],aiQuotes=[],payments=[],today=adelaide
   t(`Quotes waiting for an answer: ${aud(pipeline)}.`,`Báo giá đang chờ khách trả lời: ${aud(pipeline)}.`)
  ];
  const alerts=[
-  ...depositNeeded.map(j=>t(`${j.name}: session on ${j.date}, no deposit recorded yet.`,`${j.name}: chụp ngày ${j.date} mà chưa ghi nhận tiền cọc.`)),
+  ...depositNeeded.map(j=>t(`${j.name}: session on ${day(j.date)}, no deposit recorded yet.`,`${j.name}: chụp ngày ${day(j.date)} mà chưa ghi nhận tiền cọc.`)),
   ...overdue.map(j=>t(`${j.name}: shoot done, ${aud(j.outstanding)} still unpaid.`,`${j.name}: đã chụp xong, còn ${aud(j.outstanding)} chưa thanh toán.`)),
   ...noDate.map(j=>t(`${j.name}: booked without a session date.`,`${j.name}: đã chốt nhưng chưa có ngày chụp.`))
  ];

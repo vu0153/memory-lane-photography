@@ -93,12 +93,31 @@ function render(result){
  agentList.textContent="";
  for(const a of result.agents||[])item(agentList,a.display_name,a.purpose,a.launch_state);
  taskList.textContent="";
- for(const t of result.tasks||[])item(taskList,t.title,t.agent_slug+" · "+t.instructions,t.status);
+ const HEAD={customer_service:"Sophie",booking:"Ben",finance:"Felix",studio_operations:"Oscar",marketing:"Mia"};
+ const STATUS={proposed:["waiting for you","chờ bạn duyệt"],approved:["queued","đã giao"],in_progress:["working","đang làm"],
+  blocked:["needs you","cần bạn"],completed:["done","xong"]};
+ for(const t of result.tasks||[]){
+  item(taskList,t.title,(HEAD[t.agent_slug]||t.agent_slug)+" · "+(t.result?translate("Result: ","Kết quả: ")+t.result:t.instructions),
+   translate(...(STATUS[t.status]||[t.status,t.status])));
+  if(t.status!=="proposed")continue;
+  const row=taskList.lastElementChild,bar=document.createElement("div");bar.className="ai-manager-task-actions";
+  for(const [decision,en,vi] of [["approve","Approve","Duyệt"],["cancel","Dismiss","Bỏ qua"]]){
+   const b=document.createElement("button");b.type="button";b.className="admin-button small"+(decision==="cancel"?" light":"");
+   b.textContent=translate(en,vi);
+   b.addEventListener("click",async()=>{
+    bar.querySelectorAll("button").forEach(x=>x.disabled=true);
+    try{await api("POST",{action:"task",id:t.id,decision});await refresh();}
+    catch(e){statusText(e.message);bar.querySelectorAll("button").forEach(x=>x.disabled=false);}
+   });
+   bar.appendChild(b);
+  }
+  row.appendChild(bar);
+ }
  if(!result.tasks?.length)item(taskList,translate("No proposed tasks yet","Chưa có nhiệm vụ đề xuất"),translate("Ask your Manager to create a task proposal.","Hãy yêu cầu AI Manager đề xuất nhiệm vụ."),translate("waiting","đang chờ"));
  policies=result.policies||[];
  displayPolicies();
  submit.disabled=!managerEnabled;
- statusText(managerEnabled?translate("Manager ready for staging tests. Proposed tasks require your approval.","AI Manager đã sẵn sàng thử nghiệm. Các nhiệm vụ cần bạn phê duyệt."):translate("Manager chat is disabled. Set AI_MANAGER_ENABLED in Cloudflare Preview.","Chưa bật AI Manager. Hãy kiểm tra AI_MANAGER_ENABLED trong Cloudflare Preview."));
+ statusText(managerEnabled?translate("Manager ready. Approve a task and the department works on it at its next run (within 2 hours).","AI Manager đã sẵn sàng. Bạn duyệt việc nào thì phòng đó sẽ làm ở lượt chạy kế tiếp (trong vòng 2 tiếng)."):translate("Manager chat is disabled. Set AI_MANAGER_ENABLED in Cloudflare Preview.","Chưa bật AI Manager. Hãy kiểm tra AI_MANAGER_ENABLED trong Cloudflare Preview."));
 }
 async function refresh(){
  if(loading)return;loading=true;refreshButton.disabled=true;

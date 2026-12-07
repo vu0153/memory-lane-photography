@@ -7,6 +7,8 @@ touched: going live stays a separate owner decision (merge of PR #1).
 
 ## Scope per run
 
+0. First handle approved department tasks with `docs/department-task-runbook.md` (no repo changes needed for those).
+
 - Take the oldest request with `status='approved'` from `ai_change_requests` (Supabase staging
   `livorstsjtixdgksuzou`). One request per run.
 - Mark it in progress first:

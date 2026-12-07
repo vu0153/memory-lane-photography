@@ -72,3 +72,15 @@ RPCs (backend only): `ai_chat_claim_rate_limit`, `ai_publish_policy`, `ai_alloca
 1. Atlas proposes (max 2 per Manager reply) or Ricky types a request in Atlas's drawer.
 2. Ricky approves or rejects in Studio HQ. Owner-typed requests are approved on creation.
 3. The builder task picks up `approved` rows, works on `feature/ai-live-chat` only, runs tests, pushes, marks the row `built` or `failed`, and sends Ricky a push notification. It never touches Production, `main`, prices, or secrets.
+
+## 7. How the departments work together (7 Dec 2026 audit)
+
+- One shared picture: website-form enquiries (`bookings`) and AI chat quotes are counted together by
+  Sophie (Customer Service), Ben (Booking) and Felix (Finance); Felix's payments show as "deposit received /
+  no deposit yet" next to Ben's upcoming sessions.
+- Atlas gets a live briefing from every department (reports, alerts, upcoming sessions, task results) on
+  each message, so he answers from real data.
+- Atlas proposes a task → Ricky approves it in AI Manager → the builder scheduled task carries it out as
+  that department (`docs/department-task-runbook.md`: read data, Gmail drafts only, no sending) → the result
+  shows in AI Manager, in the department's Studio HQ drawer, and in Atlas's next briefing.
+- System changes go through change requests (`docs/change-request-executor-runbook.md`).

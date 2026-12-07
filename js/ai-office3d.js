@@ -211,9 +211,9 @@ async function boot(){
   drawer.appendChild(bubble);
   for(const a of rep.alerts||[])drawer.appendChild(el("p","ml-office-alert",a));
   if(rep.upcoming?.length){
-   drawer.appendChild(el("h4",null,t("Confirmed sessions","Buổi chụp đã chốt")));
+   drawer.appendChild(el("h4",null,t("Upcoming sessions","Buổi chụp sắp tới")));
    const ul=el("ul","ml-office-list");
-   for(const u of rep.upcoming)ul.appendChild(el("li",null,[u.ref,u.name,u.date,u.time,u.location].filter(Boolean).join(" · ")));
+   for(const u of rep.upcoming)ul.appendChild(el("li",null,[u.ref,u.name,u.date,u.time,u.location,u.note].filter(Boolean).join(" · ")));
    drawer.appendChild(ul);
   }
   if(rep.recent?.length){
@@ -224,6 +224,13 @@ async function boot(){
    drawer.appendChild(ul);
   }
   if(rep.checked_at)drawer.appendChild(el("p","ml-office-meta",t("Last calendar check: ","Lần kiểm tra lịch gần nhất: ")+new Date(rep.checked_at).toLocaleString(locale)));
+  if(rep.tasks?.length){
+   const TS={proposed:t("waiting for you","chờ bạn duyệt"),approved:t("queued","đã giao"),in_progress:t("working","đang làm"),blocked:t("needs you","cần bạn"),completed:t("done","xong")};
+   drawer.appendChild(el("h4",null,t("Tasks from Atlas","Việc Atlas giao")));
+   const ul=el("ul","ml-office-list");
+   for(const x of rep.tasks)ul.appendChild(el("li",null,x.title+" · "+(TS[x.status]||x.status)+(x.result?" · "+x.result:"")));
+   drawer.appendChild(ul);
+  }
   if(slug==="manager")renderChanges();
   if(rep.open){
    const open=el("button","ml-action",t("Open Finance & Reports","Mở Tài chính & Báo cáo"));open.type="button";

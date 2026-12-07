@@ -20,3 +20,4 @@
 .ai-manager-policy-form label{font-size:12px;font-weight:700;margin-top:6px}
 .ai-manager-explainer{font-size:12px;color:#566b63}
 @media(max-width:850px){.ai-manager-layout{grid-template-columns:1fr}.ai-manager-thread{height:280px}}
+.ai-manager-task-actions{display:flex;gap:8px;margin-top:8px}
