@@ -34,6 +34,8 @@ async function admin(env,request){
 }
 const sameOrigin=request=>request.headers.get("Origin")===new URL(request.url).origin;
 
+// Owner decision, 7 Dec 2026: the studio takes no deposit. Payment is due once the session is done.
+export const DEPOSIT_REQUIRED=false;
 export const KINDS=["deposit","balance","full","refund","other"];
 export const METHODS=["bank_transfer","payid","cash","card","other"];
 const money=v=>{const n=Number(v);return Number.isFinite(n)?Math.round(n*100)/100:0;};
@@ -92,7 +94,7 @@ export function buildFinance({bookings=[],aiQuotes=[],payments=[],today=adelaide
  const receivedMonth=payments.filter(p=>String(p.paid_on).startsWith(month)).reduce((a,p)=>a+(p.kind==="refund"?-1:1)*money(p.amount_aud),0);
  const outstanding=jobs.reduce((a,j)=>a+j.outstanding,0);
  const pipeline=rows.filter(r=>r.status==="quoted").reduce((a,r)=>a+money(r.quoted_price),0);
- const depositNeeded=jobs.filter(j=>j.status==="booked"&&j.paid<=0&&j.date&&daysBetween(today,j.date)>=0&&daysBetween(today,j.date)<=14);
+ const depositNeeded=!DEPOSIT_REQUIRED?[]:jobs.filter(j=>j.status==="booked"&&j.paid<=0&&j.date&&daysBetween(today,j.date)>=0&&daysBetween(today,j.date)<=14);
  const overdue=jobs.filter(j=>j.status==="completed"&&j.outstanding>0);
  const noDate=jobs.filter(j=>j.status==="booked"&&!j.date);
  const summary={received:money(received),received_month:money(receivedMonth),outstanding:money(outstanding),pipeline:money(pipeline),

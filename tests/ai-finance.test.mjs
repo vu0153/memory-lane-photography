@@ -37,8 +37,7 @@ test("finance totals, balances and alerts",()=>{
  assert.equal(f.summary.pipeline,260+285);
  assert.equal(f.summary.jobs,4);
  assert.equal(f.rows.length,1);
- assert.ok(f.report.alerts.some(a=>a.startsWith("Chloe")&&a.includes("no deposit")));
- assert.ok(!f.report.alerts.some(a=>a.startsWith("Cafe")),"a job with a deposit is not flagged");
+ assert.ok(!f.report.alerts.some(a=>a.includes("deposit")),"the studio takes no deposit, so no deposit alerts");
  assert.ok(f.report.alerts.some(a=>a.startsWith("Liam")&&a.includes("A$600")));
  const vi=buildFinance({today:"2026-12-07",bookings:[B(2,"booked",320,"2026-12-14","Chloe")],locale:"vi-VN"});
  assert.match(vi.report.lines[0],/Đã nhận/);

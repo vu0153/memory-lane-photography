@@ -30,9 +30,8 @@ sends Ricky one push notification. It never emails customers and never changes o
      flag as "check record".
    - Website-form bookings: no calendar event on that date mentioning the client's first name or `ML-`,
      or no `preferred_date`: flag "check record" (Ricky books these by hand, so the calendar can lag).
-   - Shoots in the next 7 days with nothing paid in `finance_payments` (match `source`+`source_id`:
-     `ai_quote` + quote id, `booking` + booking id): flag "no deposit yet" so Ricky can chase it. Felix
-     shows the same in Finance; you only mention it, you never contact the customer.
+   - The studio takes no deposit (owner decision, 7 Dec 2026). Do not flag unpaid upcoming shoots;
+     Felix follows up balances after the shoot.
    - `needs_owner` quotes waiting more than 24 hours since last update: flag.
 4. Write the report (first names only, no emails or phone numbers):
    ```sql

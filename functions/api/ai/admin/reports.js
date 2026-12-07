@@ -78,7 +78,7 @@ export function buildReports({quotes,sessions,tasks,changes,deptReports,registry
   tasks:taskFor("customer_service")};
  const bookingReport=latest("booking");
  const upcoming=upcomingJobs.slice(0,8).map(j=>({ref:j.ref||"",name:j.name,date:fmt(j.date),time:"",location:"",
-  note:j.paid>0?t("deposit received","đã cọc"):t("no deposit yet","chưa cọc")}));
+  note:j.paid>0?t(`${aud(j.paid)} paid`,`đã trả ${aud(j.paid)}`):""}));
  const noDate=upcomingJobs.filter(j=>!j.date);
  out.booking={head:"Ben",role:t("Head of Booking & Scheduling","Trưởng phòng Đặt lịch"),state:state("booking"),
   lines:[

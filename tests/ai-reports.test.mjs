@@ -17,7 +17,7 @@ test("reports count only real data and never invent activity for planned departm
  assert.match(r.customer_service.lines[3],/1 of 1 sent quotes became bookings \(100%\)/);
  assert.equal(r.booking.upcoming[0].ref,"ML-2026-1631");
  assert.equal(r.booking.upcoming[0].name,"Vivienne");
- assert.equal(r.booking.upcoming[0].note,"no deposit yet");
+ assert.equal(r.booking.upcoming[0].note,"");
  assert.equal(r.finance.state,"planned");
  assert.match(r.finance.lines[0],/isn't running yet/);
  assert.doesNotMatch(JSON.stringify(r),/example\.com/,"reports must not expose customer emails");
@@ -36,10 +36,9 @@ test("website-form bookings reach Booking, Customer Service and Atlas; departmen
  assert.equal(r.booking.upcoming[0].name,"Chloe");
  assert.equal(r.booking.tasks[0].result,"Henley Beach, confirmed");
  assert.ok(r.customer_service.alerts.some(a=>a.startsWith("Noah")));
- assert.ok(r.finance.alerts.some(a=>a.startsWith("Chloe")));
  assert.match(r.manager.lines[1],/1 upcoming session/);
  assert.match(r.manager.lines[2],/A\$320 still to collect/);
- assert.ok(r.manager.alerts.some(a=>/alert\(s\) across Sophie, Ben and Felix/.test(a)));
+ assert.ok(r.manager.alerts.some(a=>/1 alert\(s\) across Sophie, Ben and Felix/.test(a)));
  assert.ok(r.manager.alerts.some(a=>/Task proposals/.test(a)));
 });
 
