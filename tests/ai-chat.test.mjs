@@ -132,3 +132,18 @@ test("conversation language follows the customer, including email-only messages"
  assert.equal(wantsPrice("chụp gia đình mất bao nhiêu tiền"),true);
  assert.equal(wantsPrice("đánh giá của khách thế nào"),false);
 });
+
+import {busyLines} from "../functions/api/ai/chat.js";
+test("busy times are shown in Adelaide time and only when the calendar sync is fresh",()=>{
+ const now=new Date("2026-12-07T02:00:00Z");
+ const rows=[
+  {starts_at:"2026-12-13T23:30:00Z",ends_at:"2026-12-14T01:30:00Z"},
+  {starts_at:"2026-12-19T13:30:00Z",ends_at:"2026-12-20T13:30:00Z"},
+  {starts_at:"2026-12-01T00:00:00Z",ends_at:"2026-12-01T01:00:00Z"}];
+ const lines=busyLines(rows,"2026-12-07T01:00:00Z",now);
+ assert.equal(lines.length,2,"past blocks are dropped");
+ assert.match(lines[0],/14 Dec 2026: 10:00\s?am to 12:00\s?pm/i);
+ assert.match(lines[1],/20 Dec 2026: all day/);
+ assert.deepEqual(busyLines(rows,"2026-12-05T00:00:00Z",now),[],"stale sync means no availability claims");
+ assert.deepEqual(busyLines(rows,null,now),[]);
+});
