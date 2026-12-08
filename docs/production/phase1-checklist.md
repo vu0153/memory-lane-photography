@@ -19,6 +19,8 @@ department tasks, calendar availability in chat (Sophie says Ricky confirms date
 2. Cloudflare Pages → Settings → Variables → **Production** (Ricky pastes secrets himself):
    - `AI_ENV` = `production`
    - `AI_CHAT_ENABLED` = `true`
+   - `AI_MANAGER_ENABLED` = `true` (AI Manager replies; missed in the first release, added 8 Dec)
+   - `AI_CHAT_MODEL` / `AI_MANAGER_MODEL` = same as Preview if Preview sets them (default `gpt-4.1-mini`)
    - `SUPABASE_URL` = `https://dwqnbzugacobmmjbcswr.supabase.co`
    - `SUPABASE_PUBLISHABLE_KEY` = production publishable (anon) key
    - `SUPABASE_SECRET_KEY` = production secret key (encrypt)

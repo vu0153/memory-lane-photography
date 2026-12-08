@@ -1,14 +1,15 @@
 # Booking & Scheduling department (Ben): daily runbook
 
 Runs as a scheduled Claude task every morning and early evening (Adelaide time). Read-only on
-Google Calendar and Supabase staging, except: it writes one `ai_department_reports` row per run and
+Google Calendar and Supabase production `dwqnbzugacobmmjbcswr`, except: it writes one `ai_department_reports` row per run and
 sends Ricky one push notification. It never emails customers and never changes or deletes calendar events.
 
 ## Steps
 
 1. Calendar: Google Calendar `list_events` on the primary calendar from now to 14 days ahead
    (Australia/Adelaide). Keep title, start, end, location only.
-2. Bookings from BOTH sources, Supabase project `livorstsjtixdgksuzou` (never production):
+2. Bookings from BOTH sources, Supabase production `dwqnbzugacobmmjbcswr` (the live site; staging is test data, ignore it).
+   Production `bookings.id` is a number; `finance_payments.source_id` is text:
    ```sql
    -- AI chat quotes
    select booking_reference, email, status, package->'details' as details, calendar_event_id, booked_at, id

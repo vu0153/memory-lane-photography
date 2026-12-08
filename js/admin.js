@@ -218,6 +218,7 @@ document.addEventListener("DOMContentLoaded", async () => {
   document.getElementById("aiInboxTabButton").addEventListener("click", () => switchAdminTab("aiInbox"));
   document.getElementById("aiManagerTabButton").addEventListener("click", () => switchAdminTab("aiManager"));
   document.getElementById("financeTabButton")?.addEventListener("click", () => switchAdminTab("finance"));
+  document.getElementById("studioTabButton")?.addEventListener("click", () => switchAdminTab("studio"));
 
   bookingsTableBody.addEventListener("change", handleStatusChange);
   bookingsTableBody.addEventListener("click", handleBookingTableClick);
@@ -748,6 +749,7 @@ function switchAdminTab(tabName) {
   const isAIInbox = tabName === "aiInbox";
   const isAIManager = tabName === "aiManager";
   const isFinance = tabName === "finance";
+  const isStudio = tabName === "studio";
 
   bookingsTabButton.classList.toggle("active", isBookings);
   postsTabButton.classList.toggle("active", isPosts);
@@ -763,6 +765,9 @@ function switchAdminTab(tabName) {
   document.getElementById("financeTabButton")?.classList.toggle("active", isFinance);
   document.getElementById("aiFinancePanel")?.classList.toggle("active", isFinance);
   if (isFinance && window.memoryLaneFinance) window.memoryLaneFinance.refresh();
+  document.getElementById("studioTabButton")?.classList.toggle("active", isStudio);
+  document.getElementById("aiStudioPanel")?.classList.toggle("active", isStudio);
+  if (isStudio && window.memoryLaneStudio) window.memoryLaneStudio.refresh();
   bookingsPanel.classList.toggle("active", isBookings);
   postsPanel.classList.toggle("active", isPosts);
   galleryPanel.classList.toggle("active", isGallery);
@@ -771,6 +776,10 @@ function switchAdminTab(tabName) {
 }
 
 async function refreshCurrentTab() {
+  if (document.getElementById("aiStudioPanel")?.classList.contains("active")) {
+    if (window.memoryLaneStudio) await window.memoryLaneStudio.refresh();
+    return;
+  }
   if (document.getElementById("aiFinancePanel")?.classList.contains("active")) {
     if (window.memoryLaneFinance) await window.memoryLaneFinance.refresh();
     return;

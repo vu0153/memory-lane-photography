@@ -84,3 +84,11 @@ RPCs (backend only): `ai_chat_claim_rate_limit`, `ai_publish_policy`, `ai_alloca
   that department (`docs/department-task-runbook.md`: read data, Gmail drafts only, no sending) → the result
   shows in AI Manager, in the department's Studio HQ drawer, and in Atlas's next briefing.
 - System changes go through change requests (`docs/change-request-executor-runbook.md`).
+
+## 8. Phase 2 (8 Dec 2026): automations run on production
+
+The live website is the source of truth. Scheduled tasks now read and write Supabase production
+`dwqnbzugacobmmjbcswr`: quote follow-up (hourly, sends the emails Ricky authorised), calendar busy-time
+sync (to production and staging), Ben (twice daily), department tasks and the new-quote alert.
+Staging `livorstsjtixdgksuzou` is test data only (Preview); nothing emails customers from it.
+Code changes still go to `feature/ai-live-chat` first and reach production only when Ricky merges.
