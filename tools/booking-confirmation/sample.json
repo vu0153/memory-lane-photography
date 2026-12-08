@@ -18,11 +18,24 @@
     "A minimum of 25 professionally selected and edited high-resolution JPEG images, delivered via a private digital gallery."
   ],
   "plan": [
-    ["6:30 - 6:40 PM", "Meet at the Rotunda, warm up and relaxed portraits."],
-    ["6:40 - 7:00 PM", "Walking and candid shots along the shoreline."],
-    ["7:00 - 7:20 PM", "Close portraits in the golden light."],
-    ["7:20 - 7:30 PM", "Wide beach images and any final requests."]
+    [
+      "6:30 - 6:40 PM",
+      "Meet at the Rotunda, warm up and relaxed portraits."
+    ],
+    [
+      "6:40 - 7:00 PM",
+      "Walking and candid shots along the shoreline."
+    ],
+    [
+      "7:00 - 7:20 PM",
+      "Close portraits in the golden light."
+    ],
+    [
+      "7:20 - 7:30 PM",
+      "Wide beach images and any final requests."
+    ]
   ],
   "style_note": "Style: soft coastal neutrals and natural skin tones, with comfortable poses. The plan is flexible.",
-  "closing": "Thank you again, Jess. We are looking forward to photographing you both at Glenelg."
+  "closing": "Thank you again, Jess. We are looking forward to photographing you both at Glenelg.",
+  "style_key": "golden_hour"
 }

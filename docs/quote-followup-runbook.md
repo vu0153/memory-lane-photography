@@ -72,7 +72,10 @@ do not process it and never email anyone from it. Booking references come from p
    3. `select public.ai_allocate_booking_reference('<quote id>');`
    4. Build `booking.json` (fields as in `tools/booking-confirmation/sample.json`): coverage like
       "6:30 PM to 8:00 PM (up to 1.5 hours)", a 4 to 6 block plan across the window, style note from the
-      quote, `pending` for anything still unknown (exact meeting point, permit). Render with
+      quote, `style_key` = `package.details.style_key` from the quote (adds the "Your style" page section
+      with colour swatches and outfit guide from `content/style-library.json`; if empty, pick the style
+      Ricky's quote recommended or `natural_candid`), `pending` for anything still unknown (exact meeting
+      point, permit). Render with
       `python3 tools/booking-confirmation/make_pdf.py booking.json Memory_Lane_Booking_Confirmation_<REF>.pdf`,
       convert with `pdftoppm -r 80 -png` and look at every page; fix and re-render until correct.
    5. Send: `send_message` to the customer, `replyThreadId` = the thread, subject "Re: <quote subject>",
@@ -122,7 +125,11 @@ Booking Summary
 - Photography fee: A$<price>
 - Deliverables: a minimum of <images> professionally selected and edited high-resolution JPEG photos in a private online gallery
 
-<One sentence confirming their style, from the quote.>
+Your style: <style name from content/style-library.json>
+- Colour palette: <name hex, name hex, ...>
+- What to wear: <dress_code.wear joined with "; ">
+- Best to avoid: <dress_code.avoid joined with "; ">
+The full palette and outfit guide are in the attached plan.
 <Permit venue (Botanic Garden, State Library): The location is subject to the required photography
 permission, and I'll let you know beforehand if any location fee applies.>
 

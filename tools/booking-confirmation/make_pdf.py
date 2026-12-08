@@ -21,6 +21,7 @@ from reportlab.platypus import (KeepTogether, ListFlowable, ListItem, Paragraph,
 from xml.sax.saxutils import escape
 
 FONTS = Path(__file__).parent / "fonts"
+STYLE_LIBRARY = Path(__file__).resolve().parent.parent.parent / "content" / "style-library.json"
 for name in ["Carlito-Regular", "Carlito-Bold", "Carlito-Italic", "Caladea-Regular", "Caladea-Bold", "Caladea-Italic"]:
     pdfmetrics.registerFont(TTFont(name, str(FONTS / f"{name}.ttf")))
 
@@ -58,6 +59,46 @@ def heading(text):
     return [Paragraph(f'<font name="Caladea-Bold">{escape(text.upper())}</font>', section),
             Table([[""]], colWidths=["100%"], rowHeights=[4],
                   style=[("LINEBELOW", (0, 0), (-1, -1), 0.8, GOLD)])]
+
+
+def style_by_key(key):
+    if not key:
+        return None
+    lib = json.loads(STYLE_LIBRARY.read_text())
+    return next((s for s in lib["styles"] if s["key"] == key), None)
+
+
+def ink_for(hex_colour):
+    """Dark text on light swatches, white text on dark ones."""
+    h = hex_colour.lstrip("#")
+    r, g, b = (int(h[i:i + 2], 16) for i in (0, 2, 4))
+    return HexColor("#1F2C3F") if (0.299 * r + 0.587 * g + 0.114 * b) > 150 else HexColor("#FFFFFF")
+
+
+def style_section(style, extra_note=None):
+    """'Your style' block: look, colour palette swatches with hex codes, what to wear and avoid."""
+    swatch_style = ParagraphStyle("sw", parent=label, fontSize=8, leading=10, alignment=TA_CENTER)
+    cells = [Paragraph(f'<font color="{ink_for(c["hex"]).hexval().replace("0x", "#")}">'
+                       f'{escape(c["name"])}<br/>{escape(c["hex"].upper())}</font>', swatch_style)
+             for c in style["palette"]]
+    swatches = Table([cells], colWidths=[None] * len(cells), rowHeights=[17 * mm])
+    swatches.setStyle(TableStyle([("BACKGROUND", (i, 0), (i, 0), HexColor(c["hex"])) for i, c in enumerate(style["palette"])]
+                                 + [("VALIGN", (0, 0), (-1, -1), "MIDDLE"), ("BOX", (0, 0), (-1, -1), 0.4, RULE),
+                                    ("INNERGRID", (0, 0), (-1, -1), 0.4, HexColor("#FFFFFF"))]))
+    wear = ListFlowable([ListItem(p(t, value), leftIndent=12) for t in style["dress_code"]["wear"]],
+                        bulletType="bullet", start="•", leftIndent=12, bulletFontSize=8, bulletColor=NAVY)
+    avoid = ListFlowable([ListItem(p(t, value), leftIndent=12) for t in style["dress_code"]["avoid"]],
+                         bulletType="bullet", start="•", leftIndent=12, bulletFontSize=8, bulletColor=NAVY)
+    guide = Table([[p("WHAT TO WEAR", label), p("BEST TO AVOID", label)], [wear, avoid]], colWidths=["50%", "50%"])
+    guide.setStyle(TableStyle([("VALIGN", (0, 0), (-1, -1), "TOP"), ("LEFTPADDING", (0, 0), (-1, -1), 0),
+                               ("TOPPADDING", (0, 0), (-1, -1), 1.5)]))
+    block = heading("Your style") + [Spacer(1, 3), Paragraph(f'<font name="Carlito-Bold">{escape(style["name"])}</font>'
+                                     f' · {escape(style["one_line"])}', value), Spacer(1, 2),
+                                     p("Best light: " + style["light"], note), Spacer(1, 4),
+                                     p("COLOUR PALETTE", label), Spacer(1, 2), swatches, Spacer(1, 5), guide]
+    if extra_note:
+        block += [Spacer(1, 3), p(extra_note, note)]
+    return KeepTogether(block)
 
 
 def header(canvas, doc, reference):
@@ -116,6 +157,10 @@ def build(data, out):
         if data.get("style_note"):
             block += [Spacer(1, 3), p(data["style_note"], note)]
         story += [KeepTogether(block)]
+
+    style = style_by_key(data.get("style_key"))
+    if style:
+        story += [style_section(style, data.get("style_extra"))]
 
     if data.get("pending"):
         story += [Spacer(1, 6), p("Still to confirm together: " + "; ".join(data["pending"]) + ".", note)]

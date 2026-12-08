@@ -1510,10 +1510,22 @@
                   <div><label for="aiQuotePrice">Price (AUD)</label>
                     <input id="aiQuotePrice" type="number" min="0" max="100000" step=".01" inputmode="decimal" placeholder="200"></div>
                   <div><label for="aiQuoteDuration">Session length</label>
-                    <input id="aiQuoteDuration" type="text" maxlength="40" value="1 hour"></div>
+                    <select id="aiQuoteDuration">
+                      <option>1 hour</option><option>1.5 hours</option><option>2 hours</option><option>2.5 hours</option>
+                      <option>3 hours</option><option>4 hours</option><option>5 hours</option><option>6 hours</option><option>8 hours</option>
+                    </select></div>
                   <div><label for="aiQuoteImages">Edited photos (minimum)</label>
                     <input id="aiQuoteImages" type="number" min="1" max="1000" step="1" inputmode="numeric" value="25"></div>
                 </div>
+                <label for="aiQuoteStyle">Style (palette and outfit guide go into the email and booking PDF)</label>
+                <select id="aiQuoteStyle">
+                  <option value="">Let the AI pick from the chat</option>
+                  <option value="natural_candid">Natural &amp; Candid</option>
+                  <option value="golden_hour">Golden Hour Warm</option>
+                  <option value="moody_film">Moody Film</option>
+                  <option value="clean_bright">Clean &amp; Bright</option>
+                  <option value="timeless_bw">Timeless Black &amp; White</option>
+                </select>
                 <label for="aiQuoteExtras">Extra notes for the AI (optional)</label>
                 <input id="aiQuoteExtras" type="text" maxlength="600" placeholder="e.g. No travel fee for Glenelg; 2 short video clips as a gift">
                 <button id="aiQuoteCompose" class="admin-button" type="button">Draft quote email with AI</button>
@@ -2313,7 +2325,7 @@
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="js/supabase.js?v=20261208-ai-prod"></script>
   <script src="js/admin.js?v=20261207-finance"></script>
-  <script src="js/ai-inbox.js?v=2"></script>
+  <script src="js/ai-inbox.js?v=3"></script>
   <script src="js/ai-manager.js?v=2"></script>
   <script src="js/ai-finance.js?v=2"></script>
   <script src="js/ai-dashboard.js?v=2"></script>

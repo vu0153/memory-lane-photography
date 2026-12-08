@@ -9,6 +9,7 @@ const $=id=>document.getElementById(id);
 const refresh=$("aiInboxRefresh"),queue=$("aiInboxQueue"),form=$("aiQuoteDraftForm"),status=$("aiInboxMessage");
 const customer=$("aiQuoteCustomer"),context=$("aiQuoteContext"),price=$("aiQuotePrice"),subject=$("aiQuoteSubject"),body=$("aiQuoteBody");
 const save=$("aiQuoteDraftSave"),approve=$("aiQuoteApprove"),openGmail=$("aiQuoteOpenGmail"),markSent=$("aiQuoteMarkSent");
+const styleSel=$("aiQuoteStyle");
 const service=$("aiQuoteService"),duration=$("aiQuoteDuration"),images=$("aiQuoteImages"),extras=$("aiQuoteExtras"),compose=$("aiQuoteCompose");
 const reopen=$("aiQuoteReopen"),cancel=$("aiQuoteCancel"),stateNote=$("aiQuoteStateNote"),fallback=$("aiQuoteGmailFallback");
 let quotes=[],selected=null;
@@ -59,7 +60,8 @@ function openCompose(win,q){
 }
 function render(){
  const st=selected.status,editable=st==="pending_review"||st==="reviewing",open=editable||st==="approved";
- for(const el of [price,subject,body,service,duration,images,extras])el.readOnly=!editable;
+ for(const el of [price,subject,body,service,images,extras])el.readOnly=!editable;
+ duration.disabled=!editable;if(styleSel)styleSel.disabled=!editable;
  compose.hidden=!editable;
  save.hidden=!editable;approve.hidden=st!=="reviewing";
  openGmail.hidden=markSent.hidden=reopen.hidden=st!=="approved";cancel.hidden=!open;
@@ -74,7 +76,11 @@ function showQuote(id){
  context.textContent=selected.context_excerpt||"No additional context.";
  price.value=selected.quoted_price_aud==null?"":selected.quoted_price_aud;
  const pkg=selected.package||{};
- service.value=pkg.service_label||"";duration.value=pkg.duration||"1 hour";images.value=pkg.images||25;extras.value=pkg.extras||"";
+ service.value=pkg.service_label||"";
+ const dur=pkg.duration||"1 hour";
+ if(![...duration.options].some(o=>o.value===dur)){const o=document.createElement("option");o.textContent=dur;duration.appendChild(o);}
+ duration.value=dur;
+ if(styleSel)styleSel.value=pkg.style_key||pkg.details?.style_key||"";images.value=pkg.images||25;extras.value=pkg.extras||"";
  subject.value=selected.email_subject||"Your Memory Lane Photo Studio quote";
  body.value=selected.email_body||"Hi,\n\nThanks for your enquiry. Your quote for [session type] is $[price], which includes [what's included].\n\n[Next step, e.g. reply to this email to lock in a date.]\n\nKind regards,\nRicky\nMemory Lane Photo Studio";
  render();
@@ -113,7 +119,7 @@ form.addEventListener("submit",async e=>{
  try{
   await request("PATCH",{id:selected.id,status:"reviewing",quoted_price_aud:price.value,
    email_subject:subject.value,email_body:body.value,
-   package:{service_label:service.value,duration:duration.value,images:Number(images.value),extras:extras.value}});
+   package:{service_label:service.value,duration:duration.value,images:Number(images.value),extras:extras.value,style_key:styleSel?styleSel.value:""}});
   await load();notice("Draft saved. Nothing has been sent.",true);
  }catch(error){notice(error.message);}
  finally{save.disabled=false;}
@@ -143,7 +149,7 @@ compose.addEventListener("click",async()=>{
   const response=await fetch("/api/ai/admin/quotes",{method:"POST",headers:{Authorization:"Bearer "+data.session.access_token,
    "Content-Type":"application/json","Accept":"application/json"},
    body:JSON.stringify({action:"compose",id:selected.id,quoted_price_aud:price.value,service_label:service.value,
-    duration:duration.value,images:images.value,extras:extras.value})});
+    duration:duration.value,images:images.value,extras:extras.value,style_key:styleSel?styleSel.value:""})});
   const value=await response.json();
   if(!response.ok)throw Error(value.error||"Unable to draft the quote.");
   await load();
