@@ -28,8 +28,10 @@ const main=stage.querySelector(".ml-main");
 const managerPanel=document.getElementById("aiManagerPanel");
 const inboxPanel=document.getElementById("aiInboxPanel");
 const financePanel=document.getElementById("aiFinancePanel");
+const studioPanel=document.getElementById("aiStudioPanel");
 main.append(managerPanel,inboxPanel);
 if(financePanel)main.append(financePanel);
+if(studioPanel)main.append(studioPanel);
 const $=id=>stage.querySelector("#"+id);
 const agentInfo=[
  {slug:"customer_service",icon:"chat",en:"Customer Service",vi:"Chăm sóc khách hàng",enSub:"Client enquiries & guidance",viSub:"Tư vấn và hỗ trợ khách",enTasks:["Answer website enquiries","Gather client details for bookings","Create quote requests for owner review","Escalate client concerns"],viTasks:["Giải đáp yêu cầu từ website","Thu thập thông tin đặt lịch","Chuyển yêu cầu báo giá để duyệt","Báo cáo các vấn đề của khách"]},
@@ -69,12 +71,14 @@ function openSection(section){
  managerPanel.classList.toggle("active",view==="manager");
  inboxPanel.classList.toggle("active",view==="inbox");
  financePanel?.classList.toggle("active",view==="finance");
+ studioPanel?.classList.toggle("active",view==="studio");
  for(const btn of stage.querySelectorAll(".ml-side-link[data-ml-go]"))btn.setAttribute("aria-current",btn.dataset.mlGo===section?"page":"false");
- set("mlPageTitle",t(view==="overview"?"AI Management System":view==="manager"?"AI Manager":view==="finance"?"Finance & Reports":"AI Inbox",
-   view==="overview"?"Hệ thống quản lý AI":view==="manager"?"AI Manager":view==="finance"?"Tài chính & Báo cáo":"Hộp thư AI"));
+ set("mlPageTitle",t(view==="overview"?"AI Management System":view==="manager"?"AI Manager":view==="finance"?"Finance & Reports":view==="studio"?"Studio Operations":"AI Inbox",
+   view==="overview"?"Hệ thống quản lý AI":view==="manager"?"AI Manager":view==="finance"?"Tài chính & Báo cáo":view==="studio"?"Vận hành Studio":"Hộp thư AI"));
  if(view==="manager"&&window.memoryLaneAIManager)window.memoryLaneAIManager.refresh();
  if(view==="inbox"&&window.memoryLaneAIInbox)window.memoryLaneAIInbox.refresh();
  if(view==="finance"&&window.memoryLaneFinance)window.memoryLaneFinance.refresh();
+ if(view==="studio"&&window.memoryLaneStudio)window.memoryLaneStudio.refresh();
  if(section==="policy")setTimeout(()=>{
   document.getElementById("aiPolicyForm")?.scrollIntoView({behavior:window.matchMedia("(prefers-reduced-motion: reduce)").matches?"instant":"smooth",block:"start"});
  },80);
@@ -102,14 +106,15 @@ function renderProfile(){
   manager:["AI Manager","AI Manager"],
   inbox:["AI Inbox","Hộp thư AI"],
   policy:["Policies & Knowledge","Chính sách & Kiến thức"],
-  finance:["Finance & Reports","Tài chính & Báo cáo"]
+  finance:["Finance & Reports","Tài chính & Báo cáo"],
+  studio:["Studio Operations","Vận hành Studio"]
  };
  for(const btn of stage.querySelectorAll(".ml-side-link[data-ml-go]")){
   const label=btn.querySelector(".ml-nav-label"),names=navText[btn.dataset.mlGo];
   if(label&&names)label.textContent=vi()?names[1]:names[0];
  }
  const planned=[
-  ["Bookings","Đặt lịch"],["Studio Operations","Vận hành Studio"],
+  ["Bookings","Đặt lịch"],
   ["Marketing","Marketing"]
  ];
  let index=0;

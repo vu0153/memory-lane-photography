@@ -57,3 +57,11 @@ details.fin-block summary{cursor:pointer}
  .fin-pay-grid{grid-template-columns:1fr}
 }
 @media (prefers-reduced-motion:reduce){.fin-pay-form{animation:none}}
+
+.studio-avatar{background:#2f6f5e}
+.stu-help{margin:0 0 10px;font-size:.88rem;color:#536981}
+.stu-cover-preview{max-height:180px;width:auto;border-radius:10px;object-fit:cover}
+.stu-status{display:inline-block;padding:3px 9px;border-radius:999px;font-size:.8rem;white-space:nowrap;background:#eef2f7;color:#334a66}
+.stu-status.is-ready{background:#fff4d6;color:#7a5a00}
+.stu-status.is-done{background:#e5f4ea;color:#25603a}
+.stu-status.is-bad{background:#fdecea;color:#8b2a1f}

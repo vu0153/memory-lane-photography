@@ -38,7 +38,7 @@ test("website-form bookings reach Booking, Customer Service and Atlas; departmen
  assert.ok(r.customer_service.alerts.some(a=>a.startsWith("Noah")));
  assert.match(r.manager.lines[1],/1 upcoming session/);
  assert.match(r.manager.lines[2],/A\$320 still to collect/);
- assert.ok(r.manager.alerts.some(a=>/1 alert\(s\) across Sophie, Ben and Felix/.test(a)));
+ assert.ok(r.manager.alerts.some(a=>/1 alert\(s\) across Sophie, Ben, Felix and Oscar/.test(a)));
  assert.ok(r.manager.alerts.some(a=>/Task proposals/.test(a)));
 });
 

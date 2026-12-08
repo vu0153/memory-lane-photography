@@ -34,5 +34,8 @@ jobs:
           node --check functions/api/ai/admin/finance.js
           node --check functions/api/ai/admin/reports.js
           node --check js/ai-finance.js
+          node --check js/ai-studio.js
+          node --check functions/api/ai/admin/studio.js
+          node --check functions/api/ai/style-library.js
       - name: Test fail-closed API behavior
         run: node --test tests/*.test.mjs

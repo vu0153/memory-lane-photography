@@ -16,7 +16,7 @@
   <link rel="stylesheet" href="css/ai-manager.css?v=2" />
   <link rel="stylesheet" href="css/ai-dashboard.css?v=1" />
   <link rel="stylesheet" href="css/ai-office3d.css?v=2" />
-  <link rel="stylesheet" href="css/ai-finance.css?v=2" />
+  <link rel="stylesheet" href="css/ai-finance.css?v=3" />
 
   <style>
     body {
@@ -1269,7 +1269,7 @@
               <button type="button" class="ml-side-link" data-ml-go="inbox"><span data-ml-icon="chat"></span><span class="ml-nav-label">AI Inbox</span></button>
               <button type="button" class="ml-side-link" data-ml-go="policy"><span data-ml-icon="book"></span><span class="ml-nav-label">Policies &amp; Knowledge</span></button>
               <button type="button" class="ml-side-link" disabled><span data-ml-icon="calendar"></span><span class="ml-nav-label">Bookings</span><small class="ml-nav-note">Planned</small></button>
-              <button type="button" class="ml-side-link" disabled><span data-ml-icon="camera"></span><span class="ml-nav-label">Studio Operations</span><small class="ml-nav-note">Planned</small></button>
+              <button type="button" class="ml-side-link" data-ml-go="studio"><span data-ml-icon="camera"></span><span class="ml-nav-label">Studio Operations</span></button>
               <button type="button" class="ml-side-link" disabled><span data-ml-icon="voice"></span><span class="ml-nav-label">Marketing</span><small class="ml-nav-note">Planned</small></button>
               <button type="button" class="ml-side-link" data-ml-go="finance"><span data-ml-icon="stats"></span><span class="ml-nav-label">Finance &amp; Reports</span></button>
             </nav>
@@ -1396,6 +1396,7 @@
 <button id="aiManagerTabButton" class="admin-tab-button" type="button" data-tab="aiManager">AI Manager</button>
 <button id="aiInboxTabButton" class="admin-tab-button" type="button" data-tab="aiInbox">AI Inbox</button>
 <button id="financeTabButton" class="admin-tab-button" type="button" data-tab="finance">Finance</button>
+<button id="studioTabButton" class="admin-tab-button" type="button" data-tab="studio">Studio</button>
 
         </nav>
 
@@ -1439,6 +1440,41 @@
               <textarea id="aiPolicyBody" maxlength="8000" required></textarea>
               <button id="aiPolicyPublish" type="submit">Review and publish policy version</button>
               <p id="aiPolicyStatus" class="ai-manager-status" role="status"></p>
+            </form>
+          </div>
+        </section>
+
+        <section id="aiStudioPanel" class="admin-panel" aria-label="Studio operations">
+          <div class="fin-head">
+            <span class="fin-avatar studio-avatar" aria-hidden="true">O</span>
+            <div><h2 id="stuTitle">Oscar · Studio Operations</h2><p id="stuSubtitle">Shoot briefs, client reminders and gallery delivery.</p></div>
+            <button type="button" class="admin-button small light" id="stuRefresh">Refresh</button>
+          </div>
+          <p id="stuMessage" class="fin-message" role="status" hidden></p>
+          <div class="fin-block">
+            <div class="fin-block-head"><h3 id="stuJobsTitle">Shoots</h3>
+              <label class="fin-toggle"><input type="checkbox" id="stuOnlyOpen" checked> <span id="stuOnlyOpenLabel">Hide delivered</span></label></div>
+            <div class="fin-table-wrap"><table class="fin-table">
+              <thead><tr><th id="stuThJob">Shoot</th><th id="stuThDate">Date</th><th id="stuThStyle">Style</th><th id="stuThStatus">Status</th><th></th></tr></thead>
+              <tbody id="stuJobs"><tr><td colspan="5" class="empty-state">Loading…</td></tr></tbody>
+            </table></div>
+            <form id="stuForm" class="fin-pay-form" hidden novalidate>
+              <h4 id="stuFormTitle">Hand the gallery to Oscar</h4>
+              <p id="stuFormHelp" class="stu-help">Paste the Google Drive folder link (shared as "Anyone with the link"), pick one cover photo, and Oscar builds the delivery PDF and emails it to the client within the hour.</p>
+              <input type="hidden" id="stuSource"><input type="hidden" id="stuSourceId">
+              <div class="fin-pay-grid">
+                <label class="fin-wide"><span id="stuDriveLabel">Google Drive folder link</span><input id="stuDrive" type="url" inputmode="url" placeholder="https://drive.google.com/drive/folders/..." required></label>
+                <label><span id="stuCountLabel">Edited photos</span><input id="stuCount" type="number" min="1" max="5000" step="1" inputmode="numeric" required></label>
+                <label><span id="stuStyleLabel">Style</span><select id="stuStyle">
+                  <option value="">Not set</option><option value="natural_candid">Natural &amp; Candid</option><option value="golden_hour">Golden Hour Warm</option>
+                  <option value="moody_film">Moody Film</option><option value="clean_bright">Clean &amp; Bright</option><option value="timeless_bw">Timeless Black &amp; White</option></select></label>
+                <label class="fin-wide"><span id="stuCoverLabel">Cover photo for the PDF (JPEG or PNG, any size)</span><input id="stuCover" type="file" accept="image/jpeg,image/png,image/webp"></label>
+                <img id="stuCoverPreview" class="stu-cover-preview fin-wide" alt="" hidden>
+                <label class="fin-wide"><span id="stuNoteLabel">Personal note for the client (optional)</span><input id="stuNote" maxlength="600" placeholder="e.g. We wish you both a beautiful wedding day"></label>
+              </div>
+              <div class="fin-pay-actions"><button type="submit" class="admin-button small" id="stuSave">Send to Oscar</button>
+                <button type="button" class="admin-button small light" id="stuCancel">Cancel</button></div>
+              <p id="stuError" class="fin-error" role="alert" hidden></p>
             </form>
           </div>
         </section>
@@ -2324,11 +2360,12 @@
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="js/supabase.js?v=20261208-ai-prod"></script>
-  <script src="js/admin.js?v=20261207-finance"></script>
+  <script src="js/admin.js?v=20261208-studio"></script>
   <script src="js/ai-inbox.js?v=3"></script>
   <script src="js/ai-manager.js?v=2"></script>
   <script src="js/ai-finance.js?v=2"></script>
-  <script src="js/ai-dashboard.js?v=2"></script>
+  <script src="js/ai-studio.js?v=1"></script>
+  <script src="js/ai-dashboard.js?v=3"></script>
   <script type="module" src="js/ai-office3d.js?v=3"></script>
 </body>
 </html>

@@ -5,6 +5,7 @@
  * Approved requests are implemented by the executor task on the feature branch only.
  */
 import {buildFinance,adelaideToday} from "./finance.js";
+import {buildStudio} from "./studio.js";
 import {aiProject} from "../env-guard.js";
 const projectOf=env=>String(env.SUPABASE_URL||"").replace(/\/$/,"");
 const reply=(value,status=200)=>new Response(JSON.stringify(value),{status,headers:{"Content-Type":"application/json; charset=utf-8","Cache-Control":"no-store","X-Content-Type-Options":"nosniff"}});
@@ -37,7 +38,7 @@ const aud=n=>"A$"+(Math.round(Number(n||0)*100)/100).toLocaleString("en-AU");
 // One shared picture of the studio: website-form enquiries (bookings) and AI chat quotes are counted
 // together, Finance balances feed Booking, and every department's alerts roll up to Atlas.
 const TASK_OPEN=["proposed","approved","in_progress","blocked"];
-export function buildReports({quotes,sessions,tasks,changes,deptReports,registry,locale,finance=null,bookings=[],today=adelaideToday()}){
+export function buildReports({quotes,sessions,tasks,changes,deptReports,registry,locale,finance=null,bookings=[],studio=null,today=adelaideToday()}){
  const vi=locale==="vi-VN",t=(en,v)=>vi?v:en;
  const since=Date.now()-7*864e5;
  const week=sessions.filter(s=>Date.parse(s.created_at)>=since).length;
@@ -88,7 +89,21 @@ export function buildReports({quotes,sessions,tasks,changes,deptReports,registry
  const planned=(slug,head,en,vi_,needsEn,needsVi)=>({head,role:t(en,vi_),state:state(slug),
   lines:[t("This department isn't running yet, so I have nothing real to report.","Phòng này chưa hoạt động nên mình chưa có số liệu thật để báo cáo."),
          t("To start work I need: "+needsEn,"Để bắt đầu, mình cần: "+needsVi)],tasks:taskFor(slug)});
- out.studio_operations=planned("studio_operations","Oscar","Head of Studio Operations","Trưởng phòng Vận hành Studio",
+ if(studio&&state("studio_operations")!=="planned"){
+  const in7=new Date(Date.parse(today+"T00:00:00Z")+7*864e5).toISOString().slice(0,10);
+  const soon=studio.filter(j=>j.date&&j.date>=today&&j.date<=in7);
+  const editing=studio.filter(j=>j.shoot_done&&j.status==="awaiting_edit");
+  const waiting=studio.filter(j=>j.status==="ready_to_deliver"||j.status==="delivering");
+  const month=today.slice(0,7),delivered=studio.filter(j=>String(j.delivered_at||"").slice(0,7)===month);
+  const failed=studio.filter(j=>j.status==="delivery_failed");
+  out.studio_operations={head:"Oscar",role:t("Head of Studio Operations","Trưởng phòng Vận hành Studio"),state:state("studio_operations"),open:"studio",
+   lines:[t(`${soon.length} shoot(s) in the next 7 days; ${soon.filter(j=>j.brief_sent_at).length} briefed.`,`${soon.length} buổi chụp trong 7 ngày tới; đã gửi brief ${soon.filter(j=>j.brief_sent_at).length}.`),
+    t(`${editing.length} gallery(ies) waiting for your edit, ${waiting.length} waiting for me to deliver.`,`${editing.length} bộ ảnh chờ bạn chỉnh, ${waiting.length} bộ chờ mình gửi khách.`),
+    t(`${delivered.length} gallery(ies) delivered this month.`,`Tháng này đã giao ${delivered.length} bộ ảnh.`)],
+   alerts:[...failed.map(j=>t(`${j.name}: delivery failed: ${j.failure||"see Studio tab"}.`,`${j.name}: gửi ảnh lỗi: ${j.failure||"xem tab Studio"}.`)),
+    ...soon.filter(j=>!j.style_key).map(j=>t(`${j.name}: no style chosen for the ${j.date} shoot.`,`${j.name}: buổi chụp ${j.date} chưa chọn phong cách.`))],
+   upcoming:soon.map(j=>({ref:j.ref||"",name:j.name,date:fmt(j.date),time:"",location:"",note:j.style_name||""})),tasks:taskFor("studio_operations")};
+ }else out.studio_operations=planned("studio_operations","Oscar","Head of Studio Operations","Trưởng phòng Vận hành Studio",
   "shoot checklists and a place where edited galleries are tracked (e.g. Google Drive).","checklist buổi chụp và nơi theo dõi gallery đã chỉnh (ví dụ Google Drive).");
  out.marketing=planned("marketing","Mia","Head of Brand & Marketing","Trưởng phòng Thương hiệu & Marketing",
   "access to approved photos and a posting calendar; posts stay owner-approved.","quyền dùng ảnh đã duyệt và lịch đăng bài; bài đăng vẫn do bạn duyệt.");
@@ -96,7 +111,7 @@ export function buildReports({quotes,sessions,tasks,changes,deptReports,registry
   ?{head:"Felix",role:t("Head of Finance & Analytics","Trưởng phòng Tài chính"),state:state("finance"),...finance.report,tasks:taskFor("finance")}
   :planned("finance","Felix","Head of Finance & Analytics","Trưởng phòng Tài chính","payment records.","dữ liệu thanh toán.");
  const openTasks=count(tasks,x=>["proposed"].includes(x.status)),runningTasks=count(tasks,x=>["approved","in_progress"].includes(x.status));
- const deptAlerts=["customer_service","booking","finance"].reduce((a,k)=>a+(out[k].alerts||[]).length,0);
+ const deptAlerts=["customer_service","booking","finance","studio_operations"].reduce((a,k)=>a+(out[k].alerts||[]).length,0);
  out.manager={head:"Atlas",role:t("AI Manager","Quản lý AI"),state:"preview",
   lines:[
    t(`${week} website chat${week===1?"":"s"} this week; ${st("pending_review")+st("reviewing")} chat quote(s) and ${webNew.length} website enquiry(ies) waiting.`,
@@ -109,7 +124,7 @@ export function buildReports({quotes,sessions,tasks,changes,deptReports,registry
      `Việc: ${openTasks} chờ bạn duyệt, ${runningTasks} đang giao cho các phòng. Thay đổi hệ thống: ${pendingChanges} chờ duyệt, ${working} đang làm.`)
   ],
   alerts:[...(st("needs_owner")?[t("Customers are waiting for your personal reply in Gmail.","Có khách đang chờ bạn trả lời trực tiếp trong Gmail.")]:[]),
-          ...(deptAlerts?[t(`${deptAlerts} alert(s) across Sophie, Ben and Felix. Click their rooms.`,`Sophie, Ben và Felix có tổng ${deptAlerts} cảnh báo. Bấm vào phòng của họ để xem.`)]:[]),
+          ...(deptAlerts?[t(`${deptAlerts} alert(s) across Sophie, Ben, Felix and Oscar. Click their rooms.`,`Sophie, Ben, Felix và Oscar có tổng ${deptAlerts} cảnh báo. Bấm vào phòng của họ để xem.`)]:[]),
           ...(openTasks?[t("Task proposals need your decision in AI Manager.","Có việc Atlas đề xuất đang chờ bạn duyệt trong AI Manager.")]:[]),
           ...(pendingChanges?[t("Change requests need your decision.","Có đề xuất thay đổi cần bạn quyết định.")]:[])]};
  return out;
@@ -132,7 +147,9 @@ export async function loadStudio(env,userId){
  ]);
  const locale=prof[0]?.locale||"en-AU";
  const finance=buildFinance({bookings,aiQuotes:quotes,payments,locale});
- return {locale,changes,reports:buildReports({quotes,sessions,tasks,changes,deptReports,registry,locale,finance,bookings})};
+ const studioRows=await records(env,"studio_jobs","?select=source,source_id,status,style_key,drive_url,photo_count,brief_sent_at,reminder_sent_at,submitted_at,delivered_at,review_sent_at,failure&limit=2000").catch(()=>[]);
+ const studio=buildStudio({jobs:finance.jobs,studioRows,aiQuotes:quotes});
+ return {locale,changes,reports:buildReports({quotes,sessions,tasks,changes,deptReports,registry,locale,finance,bookings,studio})};
 }
 
 export async function onRequestGet({request,env}){
