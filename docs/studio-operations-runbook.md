@@ -1,12 +1,28 @@
-# Studio Operations runbook (Oscar, automatic, sends email)
+# Studio Operations runbook (Oscar)
 
-Owner decision, 8 Dec 2026: Oscar (head of Studio Operations) briefs Ricky before each shoot, reminds the
-client before the shoot, delivers the gallery when Ricky submits the Google Drive link in Admin → Studio,
-and asks for a review after delivery. Client emails are sent automatically from ngoclong327@gmail.com.
-Ricky gets a push notification for every email sent and for every problem.
+Owner decisions, 8 Dec 2026:
+- Oscar only speaks up when a client has booked, or when something needs Ricky. No routine reports,
+  no "nothing happened" messages.
+- Gallery delivery starts only when Ricky says in chat that the Drive folder is uploaded and shared,
+  and names the folder. Scheduled runs never deliver.
+- Client emails (2-day reminder, gallery delivery, review request) are sent automatically from
+  ngoclong327@gmail.com.
 
 Scope: Supabase PRODUCTION `dwqnbzugacobmmjbcswr` only. Staging `livorstsjtixdgksuzou` is test data:
 never email anyone from it. Times are Australia/Adelaide.
+
+## How Oscar works (event-driven)
+
+| Event | Who hears about it | What |
+|---|---|---|
+| Client books (quote `booked` or website booking marked `booked`) | Ricky, once | Concept Pack email with PDF: style, palette, dress code, poses with cues, colour grading recipe, mood board, draft timeline, permit flag |
+| 2 days before the shoot | Client only | Short reminder: time, meeting point, style and what to wear |
+| Evening before the shoot | Ricky, only if there is a problem | Rain or strong wind forecast, permit not confirmed, start time or meeting point unknown, client asked for a change, sunset makes the booked time poor for the style |
+| Ricky says "giao ảnh, folder X" in chat | Client, then Ricky gets one line | Gallery delivery email with PDF |
+| 7 days after delivery | Client only | One review request |
+| Anything fails | Ricky | What failed and what he needs to do |
+
+Per shoot Ricky normally gets one email (the Concept Pack) and one confirmation after delivery.
 
 ## Hard rules
 
@@ -14,19 +30,20 @@ never email anyone from it. Times are Australia/Adelaide.
 2. Client emails go only to the address stored on the booking (`ai_quote_requests.email` or
    `bookings.email`). Reply inside the quote's Gmail thread when `gmail_thread_id` exists, otherwise a new
    email. Never cc/bcc. Never email anyone else.
-3. Never mention or change prices, payments, discounts, extra photos, RAW files or delivery dates that Ricky
-   did not set. Never mention other clients.
-4. All client emails and PDFs: English (Australian English, natural, warm, no em dashes), signed "Ricky,
-   Memory Lane Photo Studio".
-5. Each email is sent once: check and set the `*_sent_at` / `delivered_at` columns on `studio_jobs`.
-   If a row is missing, insert it (`source`, `source_id`, `status='awaiting_edit'`) before setting a column.
-6. Shoot briefs are internal: email them to Ricky only (ngoclong327@gmail.com), never to a client.
-7. Mood boards use Ricky's portfolio and the Unsplash/Pexels search links from the style library. Never
+3. Never mention or change prices, payments, discounts, extra photos, RAW files or delivery dates that
+   Ricky did not set. Never mention other clients.
+4. Client emails and PDFs: English (Australian English, natural, warm, no em dashes), signed "Ricky,
+   Memory Lane Photo Studio". Messages to Ricky: Vietnamese, mình/bạn, short.
+5. Every email is sent once: check and set `concept_sent_at`, `reminder_sent_at`, `brief_sent_at`
+   (evening check done), `delivered_at`, `review_sent_at` on `studio_jobs`. Missing row: insert
+   (`source`, `source_id`, `status='awaiting_edit'`, `style_key`) first.
+6. Concept Packs are internal: email Ricky only (ngoclong327@gmail.com), never a client.
+7. Mood boards use Ricky's portfolio and the Unsplash/Pexels links from the style library. Never
    AI-generated people.
-8. Generated PDFs, JSON and cover images stay in the session working directory. Never commit or upload them
-   anywhere except the email attachment.
-9. Not sure, or anything fails: do not email the client. Set the job `failure` (and `delivery_failed` for
-   deliveries) and tell Ricky in the run summary.
+8. Generated PDFs, JSON and images stay in the session working directory. Never commit or upload them
+   except as the email attachment.
+9. Not sure, or anything fails: do not email the client. Write `failure` on the job and tell Ricky.
+10. No message to Ricky when nothing needs him. A run with nothing to do ends silently.
 
 ## Setup
 
@@ -37,62 +54,65 @@ never email anyone from it. Times are Australia/Adelaide.
 
 ```sql
 -- Booked AI quotes (details: date, start_time, location, people, style_key...)
-select id::text as source_id, 'ai_quote' as source, email, booking_reference, package, gmail_thread_id, calendar_event_id
+select id::text as source_id, 'ai_quote' as source, email, booking_reference, package, gmail_thread_id,
+       email_subject, calendar_event_id, booked_at
 from ai_quote_requests where status = 'booked';
 -- Website form bookings Ricky marked booked
 select id::text as source_id, 'booking' as source, full_name, email, service_type, preferred_date, location, message
 from bookings where status = 'booked';
--- Oscar's state
 select * from studio_jobs;
-select value from ai_studio_settings where key = 'google_review_url';
+select value #>> '{}' as url from ai_studio_settings where key = 'google_review_url';
 ```
-For start time, take the quote's `package->'details'->>'start_time'`, else the Google Calendar event
-(`ML-...` title or the client name) on that date. No time and no calendar event: brief Ricky with
-"time to be confirmed" and skip the client reminder (tell Ricky).
+Start time: `package->'details'->>'start_time'`, else the Google Calendar event on that date (`ML-...`
+title or the client name). Reference: `booking_reference`, or `ML-WEB-<id>` for website bookings.
 
-## Each run (hourly 8:00 to 21:00)
+## Scheduled run (9:00 and 18:00)
 
-### A. Gallery delivery (every run, first)
-1. `update studio_jobs set status='delivering', updated_at=now() where status='ready_to_deliver' returning *;`
-2. For each job: find the booking (Data). Check the Drive link opens without sign-in (WebFetch the
-   `drive_url`; a Google sign-in page or 404 means not shared publicly). Not public: set
-   `status='delivery_failed', failure='Drive link is not shared as Anyone with the link'`, next job.
-3. Cover: decode `cover_webp_base64` to `cover.webp`. No cover: use a plain cover (leave `cover_image` empty).
-4. Write `delivery.json` (see `tools/gallery-delivery/sample.json`): reference (booking_reference, or
-   `ML-WEB-<id>`), client_names, first_name, location, shoot_date ("19 December 2026"), drive_url,
-   photo_count, cover_image, style_key, note = `delivery_note`, download_by = delivery date + 3 months,
-   review_url from settings (optional). Run
-   `python3 tools/gallery-delivery/make_delivery_pdf.py delivery.json "Memory Lane Gallery <ref>.pdf"`.
-5. Render both pages to PNG (`pdftoppm -r 60`) and look at them: names, date, link and QR present, nothing
-   overlapping. Problem: `delivery_failed` with the reason.
-6. Email the client, subject "Your photos are ready, <first name>" (or "Re: <quote subject>" in the
-   thread): 4 to 6 short lines, the Drive link written out, the PDF attached, how long the gallery stays up,
-   one warm closing line. No review request in this email.
-7. `update studio_jobs set status='delivered', delivered_at=now(), delivery_message_id='<id>', failure=null`.
+### 1. Concept Pack for new bookings
+For each booked shoot with a date today or later and no `concept_sent_at`:
+1. Style: `studio_jobs.style_key`, else `package->'details'->>'style_key'`. None: pick the closest from
+   the client's words, write "Gợi ý, chưa chốt với khách" in the email.
+2. Sunset for the date (WebSearch "sunset Adelaide <date>"). Weather only if the shoot is within 7 days.
+3. Permit: Adelaide Botanic Garden, Park Lands, council beaches with commercial rules: "check permit".
+4. Write `brief.json` (see `tools/shoot-brief/sample.json`): 4 to 6 step timeline (for `golden_hour`
+   start 60 to 90 minutes before sunset and finish by sunset), must-have shots from
+   the client's notes. `python3 tools/shoot-brief/make_brief.py brief.json "Concept Pack <ref>.pdf"`,
+   render (`pdftoppm -r 60`) and check the pages.
+5. Email Ricky, subject "Concept: <ref> <client> <date>", 5 lines max: time and place, style and why,
+   3 key poses, grading in one line, anything to check. Attach the PDF.
+6. Set `concept_sent_at=now()`.
 
-### B. Client reminder (2 days before the shoot)
-Shoot date = today + 2 and `reminder_sent_at` is null: email the client date, start time, meeting point,
-the style name with 3 wear tips and the palette names (from `content/style-library.json`), "reply here
-if anything changes". No PDF. Set `reminder_sent_at=now()`.
+### 2. Client reminder (shoot date = today + 2, 9:00 run only)
+`reminder_sent_at` null and start time known: email the client date, start time, meeting point, the
+style name, 3 wear tips and the palette names (from `content/style-library.json`), "reply here if
+anything changes". No PDF. Set `reminder_sent_at=now()`. Start time unknown: tell Ricky instead.
 
-### C. Shoot brief to Ricky (run at 18:00 the evening before; if missed, the 8:00 run on the shoot day)
-Shoot date = tomorrow (or today at the 8:00 run) and `brief_sent_at` is null:
-1. Sunset time for the location date (WebSearch "sunset Adelaide <date>") and the BOM forecast if available.
-2. Permit: Adelaide Botanic Garden and Adelaide Park Lands commercial shoots may need a permit; say
-   "check permit" when the location is one of these, otherwise "not usually needed".
-3. Write `brief.json` (see `tools/shoot-brief/sample.json`) with a 4 to 6 step timeline that ends 30 to
-   60 minutes before sunset for `golden_hour`, plus must-have shots from the client's notes.
-   Run `python3 tools/shoot-brief/make_brief.py brief.json "Shoot Brief <ref>.pdf"`, check the pages.
-4. Email Ricky only (ngoclong327@gmail.com), subject "Shoot brief: <ref> <client> <date>", short Vietnamese
-   summary (mình/bạn): time, place, style, 3 key poses, colour grading in one line. Attach the PDF.
-5. Set `brief_sent_at=now()`. No style on the booking: still send, and say "chưa chọn style".
+### 3. Evening check (shoot date = tomorrow, 18:00 run only)
+`brief_sent_at` null: check the forecast, permit, start time, meeting point, new client emails in the
+thread, and sunset against the booked time. Set `brief_sent_at=now()` either way. Email or push Ricky
+only when one of these is a problem, one line per problem with a suggested action.
 
-### D. Review request (7 days after delivery)
-`delivered_at <= now() - interval '7 days'` and `review_sent_at` is null and `google_review_url` is set:
-one short email thanking them and linking the Google review. Never offer anything for a review. Set
-`review_sent_at=now()`. No review URL set: skip and remind Ricky once in the summary.
+### 4. Review request (9:00 run only)
+`delivered_at <= now() - interval '7 days'`, `review_sent_at` null, review URL set: short thank-you email
+with the review link. Never offer anything for a review. Set `review_sent_at=now()`.
 
-## Run summary
+### 5. Push summary
+Only if something was sent to a client or Ricky must act. Otherwise no message.
 
-Push notification only when something happened: emails sent (who, what), failures with the reason, and
-anything Ricky must do (Drive sharing, missing time, missing review link). Nothing happened: stay quiet.
+## Gallery delivery (only when Ricky asks in chat)
+
+Trigger: Ricky says the folder is uploaded and shared, and gives the folder name (and the client or
+reference if the name is unclear).
+1. Find the folder with the Google Drive connector. Several matches or none: ask Ricky.
+2. Check sharing is "Anyone with the link". Not shared: tell Ricky, stop.
+3. Count image files (photo_count). Cover: the image Ricky names, else the first landscape image; download
+   a copy into the working directory.
+4. Match the booking (Data), confirm with Ricky in one line: "Giao cho <name> <email>, <n> ảnh?" Wait for yes.
+5. `delivery.json` (see `tools/gallery-delivery/sample.json`): drive_url = folder link,
+   download_by = today + 3 months, review_url empty (the review request comes later), note from Ricky if any.
+   `python3 tools/gallery-delivery/make_delivery_pdf.py delivery.json "Memory Lane Gallery <ref>.pdf"`,
+   render and check both pages.
+6. Email the client, subject "Your photos are ready, <first name>" (or reply in the quote thread):
+   4 to 6 short lines, the link written out, PDF attached, how long the gallery stays up.
+7. Upsert `studio_jobs`: `status='delivered'`, `drive_url`, `photo_count`, `delivered_at=now()`,
+   `delivery_message_id`. Tell Ricky in one line that it was sent.

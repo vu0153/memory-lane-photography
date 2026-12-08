@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Shoot brief for Ricky (Oscar, Studio Operations): one PDF per shoot, sent the day before.
+"""Concept Pack for Ricky (Oscar, Studio Operations): one PDF per shoot, sent once when the client books.
 
 Usage:  python3 make_brief.py brief.json output.pdf
 Input JSON (see sample.json): reference, client_name, people, date, time, location, meeting_point,
@@ -23,7 +23,7 @@ bk = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(bk)  # fonts, colours, paragraph styles and the style section from the booking PDF
 
 
-def header(canvas, doc, reference):
+def header(canvas, doc, reference, title="Concept Pack"):
     w, h = A4
     x, top, bw, bh = 12 * mm, h - 10 * mm, w - 24 * mm, 24 * mm
     canvas.saveState()
@@ -34,7 +34,7 @@ def header(canvas, doc, reference):
     canvas.drawCentredString(w / 2, top - 7.5 * mm, "OSCAR · STUDIO OPERATIONS · INTERNAL", charSpace=2)
     canvas.setFillColor(bk.HexColor("#FFFFFF"))
     canvas.setFont("Caladea-Bold", 20)
-    canvas.drawCentredString(w / 2, top - 17 * mm, f"Shoot Brief  ·  {reference}")
+    canvas.drawCentredString(w / 2, top - 17 * mm, f"{title}  ·  {reference}")
     canvas.setFillColor(bk.MUTED)
     canvas.setFont("Carlito-Regular", 8)
     canvas.drawRightString(w - 12 * mm, 8 * mm, f"{reference}  ·  page {doc.page}")
@@ -58,7 +58,7 @@ def build(d, out):
     ref = d["reference"]
     style = bk.style_by_key(d.get("style_key"))
     doc = SimpleDocTemplate(str(out), pagesize=A4, leftMargin=12 * mm, rightMargin=12 * mm, topMargin=40 * mm,
-                            bottomMargin=14 * mm, title=f"Shoot Brief {ref}", author="Memory Lane Photo Studio")
+                            bottomMargin=14 * mm, title=f"Concept Pack {ref}", author="Memory Lane Photo Studio")
     story = [grid([("Client", d.get("client_name")), ("Who is in the photos", d.get("people")), ("Date", d.get("date")),
                    ("Time", d.get("time")), ("Location", d.get("location")), ("Meeting point", d.get("meeting_point")),
                    ("Sunset", d.get("sunset")), ("Weather", d.get("weather")), ("Permit", d.get("permit"))])]

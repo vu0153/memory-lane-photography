@@ -10,6 +10,7 @@ create table if not exists public.studio_jobs (
   photo_count int check (photo_count is null or photo_count between 1 and 5000),
   cover_webp_base64 text check (cover_webp_base64 is null or char_length(cover_webp_base64) between 100 and 400000),
   delivery_note text check (char_length(delivery_note) <= 600),
+  concept_sent_at timestamptz,
   brief_sent_at timestamptz,
   reminder_sent_at timestamptz,
   submitted_at timestamptz,
@@ -28,3 +29,6 @@ grant select, insert, update, delete on public.studio_jobs to service_role;
 
 update public.ai_agent_registry set launch_state = 'preview', purpose = 'Shoot briefs, client reminders and gallery delivery', updated_at = now()
   where slug = 'studio_operations';
+
+-- 8 Dec 2026: concept pack sent once when the client books
+alter table public.studio_jobs add column if not exists concept_sent_at timestamptz;
