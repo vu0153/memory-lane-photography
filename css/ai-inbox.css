@@ -17,3 +17,6 @@
 .ai-quote-package{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 12px}
 #aiQuoteCompose{margin-top:12px}
 @media(max-width:800px){.ai-inbox-shell{grid-template-columns:1fr}}
+
+.ml-count-badge{display:inline-flex;align-items:center;justify-content:center;min-width:20px;height:20px;padding:0 6px;margin-left:8px;border-radius:999px;background:#c0392b;color:#fff;font-size:12px;font-weight:700;line-height:1;vertical-align:middle}
+.ai-inbox-waiting-bar{margin:0 0 16px;padding:10px 14px;border-radius:12px;background:#fdecea;color:#8b2a1f;font-weight:600;cursor:pointer}

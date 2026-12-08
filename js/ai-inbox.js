@@ -84,7 +84,7 @@ async function load(){
  report("Loading quote requests...");refresh.disabled=true;
  try{
   const result=await request("GET");
-  quotes=result.quotes||[];queue.textContent="";
+  quotes=result.quotes||[];queue.textContent="";badge(quotes);
   if(!quotes.length){const p=document.createElement("p");p.className="ai-inbox-info";p.textContent="No quote requests yet.";queue.appendChild(p);}
   for(const q of quotes){
    const button=document.createElement("button");button.type="button";button.className="ai-inbox-item";
@@ -159,5 +159,31 @@ cancel.addEventListener("click",()=>{
  if(!window.confirm("Cancel this quote request? It can't be reopened."))return;
  act(cancel,"cancel","Cancelling...",()=>notice("Request cancelled.",true));
 });
+// Red counter on the AI Inbox tab: quotes waiting for Ricky (price to set, or a customer needing him).
+const WAITING=["pending_review","reviewing","needs_owner"];
+function badge(list){
+ const n=list.filter(q=>WAITING.includes(q.status)).length;
+ for(const host of [document.getElementById("aiInboxTabButton"),document.querySelector('[data-ml-go="inbox"]')]){
+  if(!host)continue;
+  let b=host.querySelector(".ml-count-badge");
+  if(!n){b?.remove();continue;}
+  if(!b){b=document.createElement("span");b.className="ml-count-badge";host.appendChild(b);}
+  b.textContent=n>9?"9+":String(n);
+  b.setAttribute("aria-label",n+" quote request"+(n===1?"":"s")+" waiting");
+ }
+ const bar=document.getElementById("aiInboxWaitingBar");
+ if(bar){bar.hidden=!n;bar.textContent=n?n+" quote request"+(n===1?"":"s")+" waiting for your price. Open AI Inbox.":"";}
+}
+// Count once after sign-in, without opening the tab.
+let primeTries=0;
+async function prime(){
+ try{
+  const {data:s}=await supabaseClient.auth.getSession();
+  if(!s.session){if(++primeTries<400)setTimeout(prime,3000);return;}
+  const result=await request("GET");badge(result.quotes||[]);
+ }catch(_){}
+ setTimeout(prime,5*60e3); // keep the counter fresh while the dashboard stays open
+}
+if(window.memoryLaneAIEnabled)prime();
 window.memoryLaneAIInbox={refresh:load};
 })();
