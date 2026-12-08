@@ -18,7 +18,7 @@
 .ml-chat-privacy{font-size:11px;color:#61746b}.ml-chat-turnstile:empty{display:none}
 @media(max-width:520px){.ml-chat-launcher{right:14px;bottom:14px}.ml-chat-panel{right:0;bottom:0;width:100%;height:100dvh;max-height:100dvh;border-radius:0}}
 /* Style cards (palette from the studio style library) */
-.ml-style-cards{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:4px;align-self:stretch}
+.ml-style-cards{flex:none;display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:4px;align-self:stretch}
 .ml-style-card{flex:0 0 min(255px,86%);scroll-snap-align:start;background:#fff;border:1px solid #dfe6e2;border-radius:12px;overflow:hidden;font-size:12.5px;line-height:1.45}
 .ml-style-cards:has(.ml-style-card:only-child) .ml-style-card{flex-basis:100%}
 .ml-style-mood{position:relative;height:92px;display:flex;flex-direction:column;justify-content:flex-end;padding:10px 12px;color:#fff;isolation:isolate}
