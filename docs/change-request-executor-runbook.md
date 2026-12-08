@@ -9,8 +9,9 @@ touched: going live stays a separate owner decision (merge of PR #1).
 
 0. First handle approved department tasks with `docs/department-task-runbook.md` (no repo changes needed for those).
 
-- Take the oldest request with `status='approved'` from `ai_change_requests` (Supabase staging
-  `livorstsjtixdgksuzou`). One request per run.
+- Take the oldest request with `status='approved'` from `ai_change_requests` in Supabase production
+  `dwqnbzugacobmmjbcswr` (live AI Manager) or staging `livorstsjtixdgksuzou` (Preview Studio HQ).
+  One request per run. Update that row's status only in the project it came from.
 - Mark it in progress first:
   `update ai_change_requests set status='in_progress', updated_at=now() where id='<id>' and status='approved'`.
   If no row changed, another run took it: stop.
@@ -24,8 +25,9 @@ touched: going live stays a separate owner decision (merge of PR #1).
 
 ## Hard limits (stop and mark `failed` with the reason instead of building)
 
-- Never push to `main`, never merge PR #1, never deploy production, never touch Supabase production
-  `dwqnbzugacobmmjbcswr`.
+- Never push to `main`, never merge into `main`, never deploy production. In Supabase production
+  `dwqnbzugacobmmjbcswr` you may only read and update `ai_change_requests` rows; no schema or data changes.
+  Ricky releases built changes to production himself.
 - Never weaken a safety control: admin auth and allowlist, RLS and grants, Turnstile, rate limits,
   staging host guards, `store:false`, price and booking rules, the quote follow-up email limits,
   "never auto-discount", secret handling.

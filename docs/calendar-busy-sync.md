@@ -11,8 +11,9 @@ busy times. The quote follow-up task runs this sync first, every hour from 8am t
    leaving Adelaide followed by a flight arriving back in Adelaide is ONE busy block from the departure
    time to the arrival time (e.g. 30 Jan 10:15 to 21 Feb 8:50). A one-way flight on its own is busy for
    its own times only.
-3. Send TIMES ONLY to Supabase staging `livorstsjtixdgksuzou`: never titles, locations, descriptions
-   or attendees.
+3. Send TIMES ONLY, never titles, locations, descriptions or attendees, to BOTH Supabase projects with
+   the same call: production `dwqnbzugacobmmjbcswr` (live chat) and staging `livorstsjtixdgksuzou`
+   (Preview chat).
    ```sql
    select public.ai_replace_calendar_busy('[{"start":"2026-12-14T10:00:00+10:30","end":"2026-12-14T12:00:00+10:30"}]'::jsonb);
    ```

@@ -7,7 +7,7 @@ change request work.
 
 ## Pick up
 
-Supabase staging `livorstsjtixdgksuzou` only:
+Supabase production `dwqnbzugacobmmjbcswr` only (tasks come from the live AI Manager; staging is test data):
 ```sql
 select id, agent_slug, title, instructions from ai_manager_tasks
 where status='approved' order by created_at limit 3;

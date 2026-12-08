@@ -5,8 +5,10 @@ ngoclong327@gmail.com. Customer accepts: send the Booking Confirmation with PDF.
 find out why and try to win the booking. Customer is unclear: ask a clear question. Ricky gets a
 push notification for every email sent and for anything handed to him.
 
-Scope: Supabase staging `livorstsjtixdgksuzou`, `ai_quote_requests` in status `sent` or `negotiating`.
-Never touch production `dwqnbzugacobmmjbcswr`.
+Scope (since 8 Dec 2026, phase 2): Supabase PRODUCTION `dwqnbzugacobmmjbcswr` (the live website),
+`ai_quote_requests` in status `sent` or `negotiating`. Staging `livorstsjtixdgksuzou` is test data only:
+do not process it and never email anyone from it. Booking references come from production
+`ai_allocate_booking_reference` only.
 
 
 0. First run `docs/calendar-busy-sync.md` (busy times for Sophie's chat), then continue.
