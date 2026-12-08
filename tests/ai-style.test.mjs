@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
-import {STYLE_LIBRARY,STYLE_KEYS,styleEmailLines,styleMenu} from "../functions/api/ai/style-library.js";
+import {STYLE_LIBRARY,STYLE_KEYS,styleEmailLines,styleMenu,styleCards} from "../functions/api/ai/style-library.js";
 import {withStyle} from "../functions/api/ai/admin/quotes.js";
 
 test("generated style module matches content/style-library.json",()=>{
@@ -30,4 +30,17 @@ test("quote email gets the style block before 'How we'll make it work'",()=>{
  assert.equal(withStyle(body,"nonsense"),body);
  assert.deepEqual(styleEmailLines("nope"),[]);
  assert.doesNotMatch(out,/\$/,"no dollar signs, so the price guard stays exact");
+});
+
+test("style cards follow the order styles are named, max 3, ignore unknown", () => {
+ assert.deepEqual(styleCards("Try Golden Hour Warm or Natural and Candid").map(c=>c.key),["golden_hour","natural_candid"]);
+ assert.deepEqual(styleCards("nothing about styles here"),[]);
+ const all=styleCards(STYLE_LIBRARY.styles.map(s=>s.name).join(", "));
+ assert.equal(all.length,3);
+ for(const c of all){assert.match(c.slug,/^[a-z-]+$/);c.palette.forEach(p=>assert.match(p.hex,/^#[0-9A-F]{6}$/i));assert.ok(c.wear.length<=3&&c.avoid.length<=2);}
+});
+test("styles.html has a section for every style", async () => {
+ const {readFileSync}=await import("node:fs");
+ const html=readFileSync(new URL("../styles.html",import.meta.url),"utf8");
+ for(const k of STYLE_KEYS)assert.ok(html.includes('id="'+k.replace(/_/g,"-")+'"'),k);
 });
