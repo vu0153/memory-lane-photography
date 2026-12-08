@@ -12,7 +12,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Allura&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 
   <link rel="stylesheet" href="css/style.css?v=20260629-admin-centered-duo" />
-  <link rel="stylesheet" href="css/ai-inbox.css?v=1" />
+  <link rel="stylesheet" href="css/ai-inbox.css?v=2" />
   <link rel="stylesheet" href="css/ai-manager.css?v=2" />
   <link rel="stylesheet" href="css/ai-dashboard.css?v=1" />
   <link rel="stylesheet" href="css/ai-office3d.css?v=2" />
@@ -1372,6 +1372,7 @@
           </button>
         </div>
 
+        <p id="aiInboxWaitingBar" class="ai-inbox-waiting-bar" role="status" hidden onclick="document.getElementById('aiInboxTabButton').click()"></p>
         <nav class="admin-tabs" aria-label="Admin sections">
           <button id="bookingsTabButton" class="admin-tab-button active" type="button" data-tab="bookings">
             Bookings
@@ -2312,7 +2313,7 @@
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="js/supabase.js?v=20261208-ai-prod"></script>
   <script src="js/admin.js?v=20261207-finance"></script>
-  <script src="js/ai-inbox.js?v=1"></script>
+  <script src="js/ai-inbox.js?v=2"></script>
   <script src="js/ai-manager.js?v=2"></script>
   <script src="js/ai-finance.js?v=2"></script>
   <script src="js/ai-dashboard.js?v=2"></script>
