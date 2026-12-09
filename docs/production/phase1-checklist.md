@@ -20,7 +20,7 @@ department tasks, calendar availability in chat (Sophie says Ricky confirms date
    - `AI_ENV` = `production`
    - `AI_CHAT_ENABLED` = `true`
    - `AI_MANAGER_ENABLED` = `true` (AI Manager replies; missed in the first release, added 8 Dec)
-   - `AI_CHAT_MODEL` / `AI_MANAGER_MODEL` = same as Preview if Preview sets them (default `gpt-4.1-mini`)
+   - `AI_CHAT_MODEL` / `AI_MANAGER_MODEL` = same as Preview if Preview sets them (leave unset: code default `gpt-6-luna`; gpt-4.1-mini shuts down 14 Jan 2027)
    - `SUPABASE_URL` = `https://dwqnbzugacobmmjbcswr.supabase.co`
    - `SUPABASE_PUBLISHABLE_KEY` = production publishable (anon) key
    - `SUPABASE_SECRET_KEY` = production secret key (encrypt)

@@ -4,6 +4,7 @@
  *   prefilled Gmail compose window and sends it themselves) -> sent (owner confirms).
  * reopen: approved -> reviewing (edits require approving again). cancel: any open state.
  */
+import {modelFields,outputText} from "../openai-options.js";
 import {STYLE_KEYS,styleByKey,styleEmailLines} from "../style-library.js";
 const json=(v,s=200)=>new Response(JSON.stringify(v),{status:s,headers:{"Content-Type":"application/json","Cache-Control":"no-store","X-Content-Type-Options":"nosniff"}});
 import {aiProject} from "../env-guard.js";
@@ -168,13 +169,13 @@ export async function onRequestPost({request,env}){
   const pkg={price:priceText,images,duration,service_label:service||"Photography Session",extras,style_key:ownerStyle};
   const r=await fetch("https://api.openai.com/v1/responses",{method:"POST",
    headers:{Authorization:"Bearer "+env.OPENAI_API_KEY,"Content-Type":"application/json"},
-   body:JSON.stringify({model:env.AI_MANAGER_MODEL||env.AI_CHAT_MODEL||"gpt-4.1-mini",store:false,max_output_tokens:1500,
+   body:JSON.stringify({...modelFields(env,{model:env.AI_MANAGER_MODEL||env.AI_CHAT_MODEL,role:"writer",maxOutput:1500,cacheKey:"ml-quote-v1"}),
     instructions:composeInstructions(pkg,policies),
     input:"Customer email: "+rows[0].email+"\n\nChat transcript:\n"+messages.map(m=>(m.role==="user"?"Customer":"Assistant")+": "+m.body).join("\n").slice(-12000),
     text:{format:{type:"json_schema",name:"quote_email",strict:true,schema:COMPOSE_SCHEMA}}})});
   if(!r.ok)return json({error:"AI drafting is unavailable right now."},503);
   const out=await r.json();
-  const raw=(out.output||[]).flatMap(x=>x.content||[]).find(x=>x.type==="output_text")?.text||"";
+  const raw=outputText(out)||"";
   let d;try{d=JSON.parse(raw)}catch(_){return json({error:"AI returned an unreadable draft. Try again."},502);}
   const clean=t=>String(t||"").replace(/\s*[\u2014\u2013]\s*/g,", ").replace(/\*\*([^*]+)\*\*/g,"$1").trim();
   if(ownerStyle&&d.details)d.details.style_key=ownerStyle; // Ricky's choice wins over the AI's reading of the chat
