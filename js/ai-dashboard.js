@@ -143,7 +143,7 @@ function renderProfile(){
  set("mlUpdatesTitle",t("Department Updates","Cập nhật phòng ban"));
  set("mlUpdatesSubtitle",t("Actual deployment state","Trạng thái triển khai thực tế"));
  set("mlOpenInbox",t("Open AI Inbox","Mở hộp thư AI"));
- set("mlAskManager",t("Talk to AI Manager","Trao đổi với AI Manager"));
+ set("mlAskManager",t("Talk to Atlas (quick assistant)","Trò chuyện với Atlas (trợ lý nhanh)"));
  set("mlPageSubtitle",t("Internal company management · Staging Preview","Quản trị nội bộ · Môi trường thử nghiệm"));
 }
 function metricRow(parent,label,value,action){
