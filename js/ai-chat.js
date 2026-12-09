@@ -25,6 +25,30 @@ let initialized=false,enabled=false,busy=false,challenge="",challengeId=null;
 const token=()=>{try{return localStorage.getItem(KEY)||""}catch(_){return""}};
 const saveToken=value=>{try{if(value)localStorage.setItem(KEY,value)}catch(_){}};
 function bubble(role,text){const e=document.createElement("div");e.className="ml-chat-bubble "+(["user","assistant"].includes(role)?role:"system");e.textContent=String(text||"");log.appendChild(e);log.scrollTop=log.scrollHeight;}
+const HEX=/^#[0-9A-Fa-f]{6}$/,SLUG=/^[a-z-]{3,30}$/;
+function el(tag,cls,text){const e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=String(text).slice(0,160);return e;}
+function styleCards(list){
+ if(!Array.isArray(list)||!list.length)return;
+ const wrap=el("div","ml-style-cards");
+ for(const s of list.slice(0,3)){
+  if(!s||typeof s.name!=="string"||!Array.isArray(s.palette))continue;
+  const hexes=s.palette.map(c=>c&&c.hex).filter(h=>HEX.test(h)).slice(0,6);if(!hexes.length)continue;
+  const card=el("article","ml-style-card");
+  const mood=el("div","ml-style-mood");mood.style.background="linear-gradient(120deg,"+hexes.join(",")+")";
+  mood.appendChild(el("strong",null,s.name));if(s.light)mood.appendChild(el("small",null,s.light));card.appendChild(mood);
+  const sw=el("div","ml-style-swatches");
+  for(const c of s.palette.slice(0,6)){if(!HEX.test(c.hex))continue;const d=el("span","ml-style-swatch");
+   const dot=el("i");dot.style.background=c.hex;d.appendChild(dot);d.appendChild(el("span",null,c.name));d.title=c.name+" "+c.hex;sw.appendChild(d);}
+  card.appendChild(sw);
+  if(s.one_line)card.appendChild(el("p","ml-style-line",s.one_line));
+  const tips=(label,items,cls)=>{if(!Array.isArray(items)||!items.length)return;const b=el("div","ml-style-tips "+cls);b.appendChild(el("b",null,label));
+   const ul=el("ul");for(const t of items.slice(0,3))ul.appendChild(el("li",null,t));b.appendChild(ul);card.appendChild(b);};
+  tips("Wear",s.wear,"wear");tips("Avoid",s.avoid,"avoid");
+  if(SLUG.test(s.slug||"")){const a=el("a","ml-style-more","See the full guide");a.href="/styles.html#"+s.slug;a.target="_blank";a.rel="noopener";card.appendChild(a);}
+  wrap.appendChild(card);
+ }
+ if(wrap.children.length){log.appendChild(wrap);log.scrollTop=log.scrollHeight;}
+}
 function setPersona(value){if(typeof value==="string"&&/^[A-Za-z]{2,24}$/.test(value))label.textContent=value;}
 function sync(){send.disabled=!enabled||busy||!challenge;}
 launcher.addEventListener("click",()=>{launcher.hidden=true;panel.hidden=false;launcher.setAttribute("aria-expanded","true");close.focus();if(!initialized){initialized=true;initialize();}});
@@ -47,7 +71,7 @@ async function restore(){
  if(!r.ok)return;
  const data=await r.json();
  if(!Array.isArray(data.messages))return;
- log.textContent="";setPersona(data.persona);for(const m of data.messages)bubble(m.role,m.body);
+ log.textContent="";setPersona(data.persona);for(const m of data.messages){bubble(m.role,m.body);if(m.role==="assistant")styleCards(m.styles);}
 }
 function addChallenge(sitekey){return new Promise(resolve=>{
  const render=()=>{if(!window.turnstile){resolve();return;}
@@ -67,7 +91,7 @@ form.addEventListener("submit",async e=>{
    body:JSON.stringify({message,token:token(),turnstileToken})});
   const data=await r.json();
   if(!r.ok){if(data.token&&!token())saveToken(data.token);throw Error(data.error||"Chat is temporarily unavailable.");}
-  saveToken(data.token);setPersona(data.persona);bubble("assistant",data.reply);
+  saveToken(data.token);setPersona(data.persona);bubble("assistant",data.reply);styleCards(data.styles);
  }catch(err){bubble("system",err.message||"Message not sent. Please try again.");}
  finally{reset();input.focus();}
 });

@@ -37,7 +37,7 @@ WARNING: Do not configure a Cloudflare preview with production Supabase secrets.
 4. In Cloudflare Pages Preview environment only, configure the **modern** Supabase API keys (not legacy service_role/anon):
    - AI_CHAT_ENABLED=true (only after staging tests)
    - OPENAI_API_KEY (secret, low spend cap)
-   - AI_CHAT_MODEL=gpt-4.1-mini (check availability)
+   - AI_CHAT_MODEL optional; code default is gpt-6-luna (gpt-4.1-mini shuts down 14 Jan 2027). Optional AI_REASONING_EFFORT (none/low/medium/high) overrides the per-role default
    - SUPABASE_URL (preview project URL, never production)
    - SUPABASE_SECRET_KEY (staging-only sb_secret_ key, encrypted in Cloudflare Preview; backend uses apikey header, never Bearer)
    - SUPABASE_PUBLISHABLE_KEY (staging-only sb_publishable_ key, for server-side Auth verification)

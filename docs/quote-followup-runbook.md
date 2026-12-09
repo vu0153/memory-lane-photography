@@ -129,7 +129,8 @@ Your style: <style name from content/style-library.json>
 - Colour palette: <name hex, name hex, ...>
 - What to wear: <dress_code.wear joined with "; ">
 - Best to avoid: <dress_code.avoid joined with "; ">
-The full palette and outfit guide are in the attached plan.
+The full palette and outfit guide are in the attached plan, or see the colours here:
+https://memorylaneadelaide.com/styles.html#<style key with - instead of _>
 <Permit venue (Botanic Garden, State Library): The location is subject to the required photography
 permission, and I'll let you know beforehand if any location fee applies.>
 

@@ -17,3 +17,18 @@
 .ml-chat-send:disabled{opacity:.5;cursor:not-allowed}.ml-chat-controls{display:flex;align-items:center;justify-content:space-between;gap:8px}
 .ml-chat-privacy{font-size:11px;color:#61746b}.ml-chat-turnstile:empty{display:none}
 @media(max-width:520px){.ml-chat-launcher{right:14px;bottom:14px}.ml-chat-panel{right:0;bottom:0;width:100%;height:100dvh;max-height:100dvh;border-radius:0}}
+/* Style cards (palette from the studio style library) */
+.ml-style-cards{flex:none;display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:4px;align-self:stretch}
+.ml-style-card{flex:0 0 min(255px,86%);scroll-snap-align:start;background:#fff;border:1px solid #dfe6e2;border-radius:12px;overflow:hidden;font-size:12.5px;line-height:1.45}
+.ml-style-cards:has(.ml-style-card:only-child) .ml-style-card{flex-basis:100%}
+.ml-style-mood{position:relative;height:92px;display:flex;flex-direction:column;justify-content:flex-end;padding:10px 12px;color:#fff;isolation:isolate}
+.ml-style-mood::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,#0000 35%,#0007);z-index:-1}
+.ml-style-mood strong{font:400 18px/1.15 "Tenor Sans",Georgia,serif;text-shadow:0 1px 3px #0006}
+.ml-style-mood small{font-size:10.5px;opacity:.95;text-shadow:0 1px 2px #0007}
+.ml-style-swatches{display:flex;flex-wrap:wrap;gap:6px 10px;padding:10px 12px 2px}
+.ml-style-swatch{display:inline-flex;align-items:center;gap:5px;font-size:11px;color:#465e56}
+.ml-style-swatch i{width:14px;height:14px;border-radius:50%;box-shadow:inset 0 0 0 1px #0002;display:inline-block}
+.ml-style-line{margin:6px 12px;color:#253b34}
+.ml-style-tips{margin:4px 12px}.ml-style-tips b{font-size:10.5px;letter-spacing:.06em;text-transform:uppercase;color:#234b45}
+.ml-style-tips.avoid b{color:#8a4b2a}.ml-style-tips ul{margin:2px 0 0;padding-left:16px}
+.ml-style-more{display:block;margin:8px 12px 12px;color:#234b45;font-weight:600;font-size:12px}

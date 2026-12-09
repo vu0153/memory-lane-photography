@@ -2,6 +2,7 @@
  * The Manager proposes tasks but does not execute them or send messages to clients.
  * Only verified staging admins may view/change policies or interact with the Manager.
  */
+import {modelFields,outputText} from "../openai-options.js";
 import {loadStudio} from "./reports.js";
 import {aiProject} from "../env-guard.js";
 const projectOf=env=>String(env.SUPABASE_URL||"").replace(/\/$/,"");
@@ -101,12 +102,12 @@ async function askManager(env,message,messages,policies,tasks,profile,studio={re
   },required:["kind","title","description"]}}
  },required:["reply","tasks","change_requests"]};
  const payload={
-  model:env.AI_MANAGER_MODEL||env.AI_CHAT_MODEL||"gpt-4.1-mini",
+  ...modelFields(env,{model:env.AI_MANAGER_MODEL||env.AI_CHAT_MODEL,role:"writer",maxOutput:900,cacheKey:"ml-atlas-v1"}),
   instructions:hardRules+"\nReference data: "+context,
   input:[...messages.slice(-12).map(x=>({role:x.role==="manager"?"assistant":"user",content:x.body})),
          {role:"user",content:message}],
   text:{format:{type:"json_schema",name:"memory_lane_manager_plan",strict:true,schema}},
-  max_output_tokens:900,store:false
+  // model, reasoning, token budget and store:false come from modelFields
  };
  const r=await fetch("https://api.openai.com/v1/responses",{
   method:"POST",headers:{"Authorization":"Bearer "+env.OPENAI_API_KEY,"Content-Type":"application/json"},
@@ -114,8 +115,8 @@ async function askManager(env,message,messages,policies,tasks,profile,studio={re
  });
  if(!r.ok)throw Error("AI Manager unavailable");
  const data=await r.json();
- if(data.status!=="completed")throw Error("AI Manager response incomplete");
- const output=(data.output||[]).flatMap(x=>x.content||[]).filter(x=>x.type==="output_text").map(x=>x.text).join("");
+ const output=outputText(data);
+ if(output===null)throw Error("AI Manager response incomplete");
  let parsed;try{parsed=JSON.parse(output)}catch(_){throw Error("Invalid AI Manager response")}
  if(typeof parsed.reply!=="string"||parsed.reply.length<1||parsed.reply.length>2500||
     !Array.isArray(parsed.tasks)||parsed.tasks.length>3)throw Error("Invalid Manager plan");

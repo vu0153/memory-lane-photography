@@ -21,17 +21,17 @@ const translate=(en,vi)=>managerLocale==="vi-VN"?vi:en;
 function localize(){
  const title=panel.querySelector("h2");if(title)title.textContent=translate("AI Manager Control Centre","Trung tâm quản lý AI");
  const intro=panel.querySelector(":scope > p");
- if(intro)intro.textContent=translate("Your Manager coordinates department task proposals and policies. This preview does not send emails or confirm bookings.","AI Manager điều phối đề xuất công việc và chính sách. Bản thử nghiệm không gửi email hoặc tự xác nhận lịch.");
+ if(intro)intro.textContent=translate("Atlas (quick assistant) answers questions here and proposes tasks for you to approve. For bigger work such as code changes or system design, message Claude in the memory-lane-photography project.","Atlas (trợ lý nhanh) trả lời câu hỏi và đề xuất việc để bạn duyệt. Việc lớn như sửa code hay thiết kế hệ thống: nhắn Claude trong project memory-lane-photography.");
  const headings=panel.querySelectorAll(".ai-manager-card h3");
  const labels=[
-  ["Speak to AI Manager","Trò chuyện với AI Manager"],
+  ["Atlas (quick assistant)","Atlas (trợ lý nhanh)"],
   ["Agent Departments","Các phòng ban AI"],
   ["Proposed Tasks","Nhiệm vụ được đề xuất"],
   ["Policies & Knowledge","Chính sách & Kiến thức"]
  ];
  headings.forEach((h,i)=>{if(labels[i])h.textContent=translate(...labels[i]);});
- input.placeholder=translate("Ask your Manager to prepare a plan or delegate a task.","Hãy yêu cầu AI Manager lập kế hoạch hoặc đề xuất giao việc.");
- submit.textContent=translate("Send to AI Manager","Gửi cho AI Manager");
+ input.placeholder=translate("Ask Atlas a quick question or to propose a task.","Hỏi nhanh Atlas hoặc nhờ đề xuất một việc.");
+ submit.textContent=translate("Send to Atlas","Gửi cho Atlas");
  refreshButton.textContent=translate("Refresh Manager","Cập nhật");
  policySave.textContent=translate("Review and publish policy version","Duyệt và xuất bản chính sách");
 }
@@ -81,7 +81,7 @@ function render(result){
  thread.textContent="";
  if(!result.messages?.length){
   const p=document.createElement("p");p.className="ai-manager-explainer";
-  p.textContent=translate("Talk to your AI Manager. All department tasks remain proposals until approved and implemented.","Hãy trao đổi với AI Manager. Các nhiệm vụ mới chỉ là đề xuất, chưa tự thực hiện.");
+  p.textContent=translate("Atlas (quick assistant) proposes tasks; nothing runs until you approve it. Big jobs: message Claude in the memory-lane-photography project.","Atlas (trợ lý nhanh) chỉ đề xuất việc, chưa làm gì cho tới khi bạn duyệt. Việc lớn: nhắn Claude trong project memory-lane-photography.");
   thread.appendChild(p);
  }else{
   for(const msg of result.messages){

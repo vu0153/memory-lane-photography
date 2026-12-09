@@ -418,5 +418,16 @@ export function styleEmailLines(key){
  return [`Style: ${s.name}, ${s.one_line.charAt(0).toLowerCase()+s.one_line.slice(1)}`,
   `Colour palette: ${s.palette.map(c=>`${c.name} ${c.hex}`).join(", ")}`,
   `What to wear: ${s.dress_code.wear.join("; ")}`,
-  `Best to avoid: ${s.dress_code.avoid.join("; ")}`];
+  `Best to avoid: ${s.dress_code.avoid.join("; ")}`,
+  `See your colours: ${STYLE_PAGE}#${styleSlug(s.key)}`];
+}
+export const STYLE_PAGE = "https://memorylaneadelaide.com/styles.html";
+export const styleSlug = key => String(key).replace(/_/g,"-");
+const norm = t => String(t||"").toLowerCase().replace(/&/g," and ").replace(/[^a-z]+/g," ").trim();
+// Style cards for the chat widget: styles named in a reply, in the order they appear, at most 3.
+export function styleCards(text){
+ const t=" "+norm(text)+" ";
+ return STYLE_LIBRARY.styles.map(s=>({s,at:t.indexOf(" "+norm(s.name)+" ")})).filter(x=>x.at>=0)
+  .sort((a,b)=>a.at-b.at).slice(0,3).map(({s})=>({key:s.key,slug:styleSlug(s.key),name:s.name,one_line:s.one_line,
+   light:s.light,palette:s.palette.map(c=>({name:c.name,hex:c.hex})),wear:s.dress_code.wear.slice(0,3),avoid:s.dress_code.avoid.slice(0,2)}));
 }

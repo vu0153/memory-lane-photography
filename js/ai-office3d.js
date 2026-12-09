@@ -237,7 +237,7 @@ async function boot(){
    open.addEventListener("click",()=>{deselect();window.memoryLaneAIDashboard?.openSection(rep.open);});
    drawer.appendChild(open);
   }
-  const ask=el("button","ml-action",slug==="manager"?t("Talk to Atlas","Trò chuyện với Atlas"):t("Ask the AI Manager about this team","Hỏi AI Manager về phòng này"));
+  const ask=el("button","ml-action",slug==="manager"?t("Talk to Atlas (quick assistant)","Trò chuyện với Atlas (trợ lý nhanh)"):t("Ask the AI Manager about this team","Hỏi AI Manager về phòng này"));
   ask.type="button";ask.addEventListener("click",()=>document.querySelector('[data-ml-go="manager"]')?.click());
   drawer.appendChild(ask);
  }
