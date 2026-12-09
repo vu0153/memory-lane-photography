@@ -260,9 +260,17 @@ async function generate(env,persona,messages,safetyId){
  const payload={...modelFields(env,{model:env.AI_CHAT_MODEL,role:"chat",maxOutput:320,cacheKey:"ml-sophie-v1"}),instructions,
  input:messages.slice(-18).map(m=>({role:m.role==="assistant"?"assistant":"user",content:m.body})),
  ...(safetyId?{safety_identifier:safetyId}:{})};
- const r=await fetch("https://api.openai.com/v1/responses",{method:"POST",
+ const call=body=>fetch("https://api.openai.com/v1/responses",{method:"POST",
   headers:{"Authorization":"Bearer "+env.OPENAI_API_KEY,"Content-Type":"application/json"},
-  body:JSON.stringify(payload)});
+  body:JSON.stringify(body)});
+ let r=await call(payload);
+ // Safety net while moving to gpt-6-luna: if the request is rejected (bad model or parameter),
+ // retry once with the previous model and plain settings so customers are never left without a reply.
+ if(!r.ok&&r.status>=400&&r.status<500&&r.status!==429){
+  console.error("ai_chat_fallback",JSON.stringify({status:r.status,model:payload.model}));
+  const fb={model:env.AI_FALLBACK_MODEL||"gpt-4.1-mini",instructions:payload.instructions,input:payload.input,max_output_tokens:320,store:false};
+  r=await call(fb);
+ }
  if(!r.ok){
   // Log only the upstream status and error code (never message content) for diagnosis.
   let code="";try{const e=await r.json();code=(e.error&&(e.error.code||e.error.type))||"";}catch(_){}
