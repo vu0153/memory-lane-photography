@@ -101,7 +101,7 @@ export function buildReports({quotes,sessions,tasks,changes,deptReports,registry
     t(`${editing.length} gallery(ies) waiting for your edit, ${waiting.length} waiting for me to deliver.`,`${editing.length} bộ ảnh chờ bạn chỉnh, ${waiting.length} bộ chờ mình gửi khách.`),
     t(`${delivered.length} gallery(ies) delivered this month.`,`Tháng này đã giao ${delivered.length} bộ ảnh.`)],
    alerts:[...failed.map(j=>t(`${j.name}: delivery failed: ${j.failure||"see Studio tab"}.`,`${j.name}: gửi ảnh lỗi: ${j.failure||"xem tab Studio"}.`)),
-    ...soon.filter(j=>!j.style_key).map(j=>t(`${j.name}: no style chosen for the ${j.date} shoot.`,`${j.name}: buổi chụp ${j.date} chưa chọn phong cách.`))],
+    ...soon.filter(j=>!j.style_key).map(j=>t(`${j.name}: no style chosen for the ${fmt(j.date)} shoot.`,`${j.name}: buổi chụp ${fmt(j.date)} chưa chọn phong cách.`))],
    upcoming:soon.map(j=>({ref:j.ref||"",name:j.name,date:fmt(j.date),time:"",location:"",note:j.style_name||""})),tasks:taskFor("studio_operations")};
  }else out.studio_operations=planned("studio_operations","Oscar","Head of Studio Operations","Trưởng phòng Vận hành Studio",
   "shoot checklists and a place where edited galleries are tracked (e.g. Google Drive).","checklist buổi chụp và nơi theo dõi gallery đã chỉnh (ví dụ Google Drive).");
