@@ -127,6 +127,30 @@ export function buildReports({quotes,sessions,tasks,changes,deptReports,registry
           ...(deptAlerts?[t(`${deptAlerts} alert(s) across Sophie, Ben, Felix and Oscar. Click their rooms.`,`Sophie, Ben, Felix và Oscar có tổng ${deptAlerts} cảnh báo. Bấm vào phòng của họ để xem.`)]:[]),
           ...(openTasks?[t("Task proposals need your decision in AI Manager.","Có việc Atlas đề xuất đang chờ bạn duyệt trong AI Manager.")]:[]),
           ...(pendingChanges?[t("Change requests need your decision.","Có đề xuất thay đổi cần bạn quyết định.")]:[])]};
+ // One simple home view in Atlas's voice: what Ricky must do, what's coming up, how the studio is going.
+ // Department names stay internal; Ricky only deals with Atlas.
+ const todo=[];
+ const add=(text,open)=>todo.push({text,open:open||null});
+ if(st("pending_review"))add(t(`${st("pending_review")} quote request(s) waiting for your price.`,`${st("pending_review")} yêu cầu báo giá đang chờ bạn nhập giá.`),"aiInbox");
+ if(st("reviewing"))add(t(`${st("reviewing")} quote draft(s) not sent yet.`,`${st("reviewing")} bản nháp báo giá chưa gửi.`),"aiInbox");
+ if(st("needs_owner"))add(t(`${st("needs_owner")} customer(s) waiting for your personal reply in Gmail.`,`${st("needs_owner")} khách đang chờ bạn trả lời trực tiếp trong Gmail.`),null);
+ for(const b of webStale)add(t(`${b.full_name}: website form enquiry waiting more than a day.`,`${b.full_name}: gửi form website hơn 1 ngày chưa ai liên hệ.`),"bookings");
+ for(const a of out.booking.alerts||[])add(a,"bookings");
+ for(const a of out.studio_operations.alerts||[])add(a,"studio");
+ for(const a of out.finance.alerts||[])add(a,"finance");
+ if(pendingChanges)add(t(`${pendingChanges} system change(s) waiting for your decision.`,`${pendingChanges} đề xuất thay đổi hệ thống chờ bạn quyết định.`),null);
+ const studioSoon=new Map((out.studio_operations.upcoming||[]).map(u=>[u.ref+"|"+u.name,u.note]));
+ out.home={
+  todo,
+  upcoming:(out.booking.upcoming||[]).map(u=>({...u,style:studioSoon.get(u.ref+"|"+u.name)||""})),
+  status:[
+   t(`${week} website chat${week===1?"":"s"} this week.`,`${week} cuộc chat trên web tuần này.`),
+   t(`${upcomingJobs.length} upcoming shoot(s) booked, ${st("negotiating")} customer(s) in follow-up.`,`${upcomingJobs.length} buổi chụp sắp tới đã chốt, ${st("negotiating")} khách đang được follow-up.`),
+   ...(finance?[t(`${aud(finance.summary.received_month)} received this month, ${aud(finance.summary.outstanding)} still to collect.`,
+     `Tháng này đã nhận ${aud(finance.summary.received_month)}, còn ${aud(finance.summary.outstanding)} chưa thu.`)]:[]),
+   ...(working?[t(`${working} system change(s) being built.`,`${working} thay đổi hệ thống đang làm.`)]:[])
+  ]
+ };
  return out;
 }
 

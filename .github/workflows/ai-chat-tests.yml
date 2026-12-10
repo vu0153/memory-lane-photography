@@ -20,6 +20,7 @@ jobs:
       - name: Verify JavaScript syntax
         run: |
           node --check js/ai-chat.js
+          node --check js/ai-home.js
           node --check functions/api/ai/openai-options.js
           node --check js/ai-inbox.js
           node --check js/ai-manager.js

@@ -73,8 +73,9 @@ function openSection(section){
  financePanel?.classList.toggle("active",view==="finance");
  studioPanel?.classList.toggle("active",view==="studio");
  for(const btn of stage.querySelectorAll(".ml-side-link[data-ml-go]"))btn.setAttribute("aria-current",btn.dataset.mlGo===section?"page":"false");
- set("mlPageTitle",t(view==="overview"?"AI Management System":view==="manager"?"AI Manager":view==="finance"?"Finance & Reports":view==="studio"?"Studio Operations":"AI Inbox",
-   view==="overview"?"Hệ thống quản lý AI":view==="manager"?"AI Manager":view==="finance"?"Tài chính & Báo cáo":view==="studio"?"Vận hành Studio":"Hộp thư AI"));
+ set("mlPageTitle",t(view==="overview"?"Atlas":view==="manager"?"Sophie's knowledge":view==="finance"?"Finance":view==="studio"?"Studio":"Quotes",
+   view==="overview"?"Atlas":view==="manager"?"Kiến thức cho Sophie":view==="finance"?"Tài chính":view==="studio"?"Studio":"Báo giá"));
+ if(view==="overview")window.memoryLaneAtlasHome?.refresh();
  if(view==="manager"&&window.memoryLaneAIManager)window.memoryLaneAIManager.refresh();
  if(view==="inbox"&&window.memoryLaneAIInbox)window.memoryLaneAIInbox.refresh();
  if(view==="finance"&&window.memoryLaneFinance)window.memoryLaneFinance.refresh();
@@ -102,12 +103,11 @@ function statusLabel(status){return status==="preview"?t("Preview","Thử nghi�
 function renderProfile(){
  const p=state.profile;
  const navText={
-  overview:["Dashboard","Tổng quan"],
-  manager:["AI Manager","AI Manager"],
-  inbox:["AI Inbox","Hộp thư AI"],
-  policy:["Policies & Knowledge","Chính sách & Kiến thức"],
-  finance:["Finance & Reports","Tài chính & Báo cáo"],
-  studio:["Studio Operations","Vận hành Studio"]
+  overview:["Atlas","Atlas"],
+  inbox:["Quotes","Báo giá"],
+  policy:["Sophie's knowledge","Kiến thức cho Sophie"],
+  finance:["Finance","Tài chính"],
+  studio:["Studio","Studio"]
  };
  for(const btn of stage.querySelectorAll(".ml-side-link[data-ml-go]")){
   const label=btn.querySelector(".ml-nav-label"),names=navText[btn.dataset.mlGo];
@@ -127,7 +127,7 @@ function renderProfile(){
  $("mlRefresh").title=t("Refresh dashboard","Tải lại dashboard");
  $("mlUpload").title=t("Upload your portrait","Cập nhật ảnh chân dung");
  $("mlLogout").title=t("Sign out","Đăng xuất");
- for(const id of ["mlHeroAvatar","mlSideAvatar","mlTopAvatar"])showAvatar($(id));
+ for(const id of ["mlHeroAvatar","mlSideAvatar","mlTopAvatar"])if($(id))showAvatar($(id));
  for(const id of ["mlSideName","mlTopName","mlOwnerNode"])set(id,p.display_name);
  set("mlGreeting",timeOfDay()+", "+p.display_name);
  set("mlHeroSubtitle",t("Your AI Manager briefing","Tóm tắt công việc từ AI Manager"));
@@ -156,6 +156,7 @@ function metricRow(parent,label,value,action){
 }
 function capped(n,key){return state.summary.countsCapped?.[key]?"≥"+n:String(n);}
 function renderSummary(){
+ if(!$("mlBriefItems"))return;
  const s=state.summary,brief=$("mlBriefItems"),approvals=$("mlApprovals"),updates=$("mlUpdates");
  for(const el of [brief,approvals,updates])el.textContent="";
  metricRow(brief,t("Recent chat sessions","Hội thoại gần đây"),capped(s.recentChatSessions,"chats"));
@@ -223,7 +224,7 @@ function detail(slug,pin){
  positionDetail();
 }
 function renderAgents(){
- const grid=$("mlDepartmentGrid");grid.textContent="";
+ const grid=$("mlDepartmentGrid");if(!grid)return;grid.textContent="";
  for(const info of agentInfo){
   const actual=state.agents.find(a=>a.slug===info.slug)||{slug:info.slug,launch_state:"planned"};
   const button=document.createElement("button");
@@ -260,6 +261,7 @@ async function refresh(){
   const result=await api();state=result;
   renderProfile();renderAgents();renderSummary();
   if(current==="finance")window.memoryLaneFinance?.refresh();
+  if(current==="overview")window.memoryLaneAtlasHome?.refresh();
  }catch(error){
   if(error.status===403){logout();return;}
   toast(error.message);
@@ -308,11 +310,11 @@ for(const button of stage.querySelectorAll("[data-ml-go]")){
  button.addEventListener("click",()=>openSection(button.dataset.mlGo));
 }
 $("mlRefresh").addEventListener("click",refresh);
-$("mlManagerTile").addEventListener("click",()=>openSection("manager"));
+$("mlManagerTile")?.addEventListener("click",()=>openSection("manager"));
 $("mlUpload").addEventListener("click",()=>$("mlPortraitFile").click());
 $("mlPortraitFile").addEventListener("change",e=>uploadPortrait(e.target.files?.[0]));
 $("mlLogout").addEventListener("click",logout);
-document.addEventListener("keydown",e=>{if(e.key==="Escape"&&current==="overview"&&!$("mlDepartmentDetail").hidden)closeDetail();});
+document.addEventListener("keydown",e=>{if(e.key==="Escape"&&current==="overview"&&$("mlDepartmentDetail")&&!$("mlDepartmentDetail").hidden)closeDetail();});
 window.addEventListener("resize",()=>{if(activeDept)positionDetail();});
 window.memoryLaneAIDashboard={activate,openSection,refresh,logout};
 })();

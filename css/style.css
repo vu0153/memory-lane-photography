@@ -7946,3 +7946,7 @@ p {
     grid-template-columns: 1fr;
   }
 }
+
+/* Admin tabs: website-content tabs grouped after a small label */
+.admin-tabs-divider{align-self:center;margin:0 4px 0 14px;font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:#7a8580}
+.admin-tab-button.minor{opacity:.85;font-size:.92em}

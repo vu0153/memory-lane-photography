@@ -19,9 +19,9 @@ const refreshButton=document.getElementById("aiManagerRefresh");
 let policies=[],managerEnabled=false,loading=false,managerLocale="en-AU";
 const translate=(en,vi)=>managerLocale==="vi-VN"?vi:en;
 function localize(){
- const title=panel.querySelector("h2");if(title)title.textContent=translate("AI Manager Control Centre","Trung tâm quản lý AI");
+ const title=panel.querySelector("h2");if(title)title.textContent=translate("Sophie's knowledge","Kiến thức cho Sophie");
  const intro=panel.querySelector(":scope > p");
- if(intro)intro.textContent=translate("Atlas (quick assistant) answers questions here and proposes tasks for you to approve. For bigger work such as code changes or system design, message Claude in the memory-lane-photography project.","Atlas (trợ lý nhanh) trả lời câu hỏi và đề xuất việc để bạn duyệt. Việc lớn như sửa code hay thiết kế hệ thống: nhắn Claude trong project memory-lane-photography.");
+ if(intro)intro.textContent=translate("What Sophie knows about the studio: services, brand voice, customer care and booking rules. Edit a policy and publish it; Sophie uses it from the next chat. Her safety rules (no prices, no booking promises) cannot be changed here.","Những gì Sophie biết về studio: dịch vụ, giọng văn, cách chăm sóc khách, quy định đặt lịch. Sửa một mục rồi bấm xuất bản, Sophie dùng ngay từ lượt chat sau. Các quy tắc an toàn (không báo giá, không hứa lịch) không sửa được ở đây.");
  const headings=panel.querySelectorAll(".ai-manager-card h3");
  const labels=[
   ["Atlas (quick assistant)","Atlas (trợ lý nhanh)"],

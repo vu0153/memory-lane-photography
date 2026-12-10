@@ -219,6 +219,7 @@ document.addEventListener("DOMContentLoaded", async () => {
   document.getElementById("aiManagerTabButton").addEventListener("click", () => switchAdminTab("aiManager"));
   document.getElementById("financeTabButton")?.addEventListener("click", () => switchAdminTab("finance"));
   document.getElementById("studioTabButton")?.addEventListener("click", () => switchAdminTab("studio"));
+  document.getElementById("atlasTabButton")?.addEventListener("click", () => switchAdminTab("atlas"));
 
   bookingsTableBody.addEventListener("change", handleStatusChange);
   bookingsTableBody.addEventListener("click", handleBookingTableClick);
@@ -738,6 +739,7 @@ function showDashboard() {
   loginSection.classList.add("hidden");
   dashboardSection.classList.remove("hidden");
   logoutButton.classList.remove("hidden");
+  if (document.getElementById("atlasHomePanel")?.classList.contains("active")) window.memoryLaneAtlasHome?.refresh();
 }
 
 function switchAdminTab(tabName) {
@@ -750,6 +752,10 @@ function switchAdminTab(tabName) {
   const isAIManager = tabName === "aiManager";
   const isFinance = tabName === "finance";
   const isStudio = tabName === "studio";
+  const isAtlas = tabName === "atlas";
+  document.getElementById("atlasTabButton")?.classList.toggle("active", isAtlas);
+  document.getElementById("atlasHomePanel")?.classList.toggle("active", isAtlas);
+  if (isAtlas) window.memoryLaneAtlasHome?.refresh();
 
   bookingsTabButton.classList.toggle("active", isBookings);
   postsTabButton.classList.toggle("active", isPosts);
@@ -776,6 +782,10 @@ function switchAdminTab(tabName) {
 }
 
 async function refreshCurrentTab() {
+  if (document.getElementById("atlasHomePanel")?.classList.contains("active")) {
+    await window.memoryLaneAtlasHome?.refresh();
+    return;
+  }
   if (document.getElementById("aiStudioPanel")?.classList.contains("active")) {
     if (window.memoryLaneStudio) await window.memoryLaneStudio.refresh();
     return;
