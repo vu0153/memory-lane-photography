@@ -513,7 +513,8 @@ const galleryCategoryOrder = [
   "Couple",
   "Friends",
   "Portrait",
-  "Event"
+  "Event",
+  "Food"
 ];
 
 const fallbackGalleryImages = [
