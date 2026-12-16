@@ -176,7 +176,8 @@ const galleryCategories = [
   "Couple",
   "Friends",
   "Portrait",
-  "Event"
+  "Event",
+  "Food"
 ];
 
 
